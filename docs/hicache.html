@@ -1,0 +1,585 @@
+<!doctype html>
+<html >
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta http-equiv="Content-Style-Type" content="text/css" />
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/template.css" />
+
+  <script src="https://code.jquery.com/jquery-2.2.1.min.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.cookie.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.hoverIntent.minified.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.dcjqaccordion.2.7.min.js"></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/jquery.sticky-kit.js "></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/sticky_menu.js"></script>
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/blue.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/graphite.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/grey.css"/>
+
+  <meta name="generator" content="pandoc" />
+      <title>
+    HiCache
+  </title>
+    <link rel="stylesheet" href="./WikiTheme/theme/bootstrap.css"  />
+        <style type="text/css">
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+      <!-- wiki three-column layout styles/behavior, kept external so the ~5KB
+       block isn't duplicated into every generated page -->
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/wiki-layout.css" />
+  <script defer src="./WikiTheme/wiki-layout.js"></script>
+</head>
+
+<body>
+    <div class="navbar navbar-static-top">
+    <div class="navbar-inner">
+      <div class="container">
+        <span class="doc-title">HiCache</span>
+        <ul class="nav pull-right doc-info">
+          <p class="navbar-text">
+                                                      </p>
+                  </ul>
+      </div>
+    </div>
+  </div>
+    <div class="wiki-layout">
+    <nav class="wiki-sidebar" id="wiki-sidebar" hidden></nav>
+    <main class="wiki-main">
+            <p>Prefix Cache（Radix Tree）的价值在于：多轮对话、共享
+            system prompt、Agent 反复读同一段上下文时，已经算过的 KV
+            不必重算。但它只能缓存放得进显存的那部分。显存要先装权重和激活，留给
+            KV 的通常只有几十 GB；一旦并发上来，Radix Tree
+            只能不停驱逐，被驱逐的前缀下次再来就得重新 prefill。</p>
+            <p>问题在于，被驱逐的 KV
+            并不是没用了，只是暂时放不下。同一台机器上往往还有上 TB 的
+            Host
+            DRAM，集群里还有分布式存储，它们比显存慢，但比重算便宜得多：从
+            Host 拷回一段 KV 的时间，通常远小于把这段前缀重新 prefill
+            一遍的时间。</p>
+            <p>于是问题变成：<strong>能不能让 Prefix Cache
+            跨越多种存储介质，把显存当作最热的一层缓存，而不是唯一的一层？</strong>
+            这件事有三个难点：</p>
+            <ol type="1">
+            <li><strong>寻址</strong>：同一段前缀的 KV
+            可能在显存、内存或远端存储，调度器要能一眼看出「它在哪」。</li>
+            <li><strong>搬运不能拖慢前向</strong>：从慢层拉回数据的延迟必须藏起来，不能让
+            GPU 空等。</li>
+            <li><strong>两种搬运粒度互相冲突</strong>：显存 ↔︎
+            内存希望「按层」搬（为了和逐层前向重叠），内存 ↔︎
+            存储希望「按页」搬（存储的 key
+            是页），同一份内存数据很难同时对两者友好。</li>
+            </ol>
+            <p>SGLang 的
+            HiCache（<code>--enable-hierarchical-cache</code>）就是对这三个问题的回答。</p>
+            <h3
+            id="核心抽象一棵树三层存储">核心抽象：一棵树，三层存储</h3>
+            <p>HiCache
+            没有为每一层各建一套缓存，而是<strong>扩展了同一棵 Radix
+            Tree
+            的节点</strong>：一个节点代表一段前缀，它在哪一层，就看节点上哪些字段非空。</p>
+            <ul>
+            <li><strong>L1 · GPU HBM</strong>：<code>node.value</code>
+            存设备 KV Pool 的槽位索引，attention 直接读。</li>
+            <li><strong>L2 · Host Pinned
+            DRAM</strong>：<code>node.host_value</code> 存 Host KV Pool
+            的槽位索引。容量由
+            <code>--hicache-ratio</code>（相对设备池的倍数，默认 2.0）或
+            <code>--hicache-size</code>（GB，优先）决定。</li>
+            <li><strong>L3 ·
+            外部存储</strong>：不占树上的槽位，只按每页的内容哈希（<code>node.hash_value</code>）寻址，由
+            <code>--hicache-storage-backend</code>
+            指定（<code>file</code>、<code>mooncake</code>、<code>hf3fs</code>、<code>nixl</code>、<code>aibrix</code>
+            等，也可以通过 <code>dynamic</code>
+            动态加载自定义类）。</li>
+            </ul>
+            <figure>
+            <img src="./WikiImage/hicache_tiers.svg"
+            alt="HiCache 三层架构与节点状态" />
+            <figcaption aria-hidden="true">HiCache
+            三层架构与节点状态</figcaption>
+            </figure>
+            <p>这个设计的关键在于：<strong>层级归属就是节点状态，驱逐就是把字段置空。</strong></p>
+            <ul>
+            <li><code>value</code> 和 <code>host_value</code>
+            都非空：热数据，在 L1 直接复用。</li>
+            <li><code>value</code>
+            为空（<code>evicted</code>）、<code>host_value</code>
+            非空（<code>backuped</code>）：只在 L2，命中后要
+            <code>load_back</code> 拉回 L1。</li>
+            <li>树上没有节点、但 L3 查得到哈希：只在 L3，要先 prefetch
+            回 L2，再作为 host 节点插回树上。</li>
+            </ul>
+            <p>数据只在<strong>相邻两层</strong>之间流动：L1 ↔︎ L2 是
+            PCIe 上的 D2H / H2D，L2 ↔︎ L3 是存储 I/O。L3 后端注册的始终是
+            Host 内存，从不直接接触显存，所以「SSD →
+            GPU」一定分两段走（硬件层面的原因见 <a
+            href="./host_device_interconnect.html">Host Device
+            Interconnect</a>）。</p>
+            <p>L3
+            只认哈希、不认树，这带来了一个额外的好处：它不需要知道树的形状，因此可以在多个实例之间、跨进程重启共享。L1
+            / L2 是单实例私有的缓存，L3 才是集群级的 KV 仓库。</p>
+            <p>围绕这个抽象，有三个关键的设计决策，各对应一个启动参数：</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>决策</th>
+            <th>参数</th>
+            <th>默认值</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>L1 的 KV <strong>什么时候</strong>写到 L2</td>
+            <td><code>--hicache-write-policy</code></td>
+            <td><code>write_through</code></td>
+            </tr>
+            <tr>
+            <td>L2 里的 KV <strong>怎么摆</strong></td>
+            <td><code>--hicache-mem-layout</code></td>
+            <td><code>page_first</code></td>
+            </tr>
+            <tr>
+            <td>L1 ↔︎ L2 <strong>由谁来搬</strong></td>
+            <td><code>--hicache-io-backend</code></td>
+            <td><code>kernel</code></td>
+            </tr>
+            </tbody>
+            </table>
+            <h3 id="写策略什么时候把-l1-写到-l2">写策略：什么时候把 L1
+            写到 L2</h3>
+            <p>写到 L2 的时机是一个经典的缓存取舍：<strong>越早写，PCIe
+            写流量越大，但驱逐几乎免费；越晚写，流量越省，但写的成本被推到驱逐这条关键路径上。</strong>
+            <code>--hicache-write-policy</code> 提供三档：</p>
+            <figure>
+            <img src="./WikiImage/hicache_write_policy.svg"
+            alt="三种写策略对比" />
+            <figcaption aria-hidden="true">三种写策略对比</figcaption>
+            </figure>
+            <ul>
+            <li><strong><code>write_through</code>（默认）</strong>：节点插入树时就异步写
+            L2（命中阈值为 1）。驱逐 L1
+            时节点已经有备份，只需释放显存槽位、把节点降级为
+            host-only，不需要等任何拷贝。代价是每段新算出的 KV
+            都要走一次 D2H，哪怕它以后再也不会被用到。</li>
+            <li><strong><code>write_through_selective</code></strong>：节点被命中第
+            2 次才写 L2（阈值为
+            2）。只备份确实被复用过的前缀，省掉一次性请求的写流量；代价是只被用过一次的节点在驱逐时没有备份，直接删掉，下次只能重算。</li>
+            <li><strong><code>write_back</code></strong>：平时完全不写，驱逐时才把未备份的节点写到
+            L2，并<strong>同步等待</strong>写完才释放显存；L2
+            也满了就整棵子树丢弃。写流量最少，但把 D2H
+            延迟放进了驱逐路径，代码注释里标明这条路径将来会废弃。</li>
+            </ul>
+            <p>开启 L3 时，写策略同样决定了 L3 里有什么：只有 L2
+            写入确认（ack）之后，节点才会继续被 backup 到 L3。</p>
+            <h3 id="内存布局同一份-kv两种搬运粒度">内存布局：同一份
+            KV，两种搬运粒度</h3>
+            <p>Host Pool 里 KV
+            的摆放顺序看起来是个实现细节，实际上它决定了两条数据通路各自是否「连续」：</p>
+            <ul>
+            <li><strong>L2 → L1
+            按层加载</strong>：为了和逐层前向重叠，一次拷一整层的若干
+            token，希望<strong>同一层的 token 连续</strong>。</li>
+            <li><strong>L2 ↔︎ L3 按页存取</strong>：L3 的 key
+            是页哈希，一次存取一整页的所有层，希望<strong>同一页的所有层连续</strong>。</li>
+            </ul>
+            <p>两个愿望在内存里是互相冲突的。<code>--hicache-mem-layout</code>
+            就是在这两者之间选一个折中点：</p>
+            <figure>
+            <img src="./WikiImage/hicache_mem_layout.svg"
+            alt="Host Pool 的几种内存布局" />
+            <figcaption aria-hidden="true">Host Pool
+            的几种内存布局</figcaption>
+            </figure>
+            <ul>
+            <li><strong><code>layer_first</code></strong>：<code>[layer, token, head, dim]</code>，和设备池同构。按层加载只有一段，最省事；但一页数据被拆成每层一小块，写
+            L3 时要传 <code>2 × layer_num</code> 个指针。Mooncake
+            不接受这种布局，启动时会被自动改掉。</li>
+            <li><strong><code>page_first</code>（默认）</strong>：<code>[token, layer, head, dim]</code>，一个
+            token 的所有层挨在一起，一页就是一段连续内存，写 L3 只需要
+            K、V 两个指针，最适合零拷贝。代价是按层加载时，每个 token
+            的一层只是一小段，必须由 GPU kernel 按步长 gather。</li>
+            <li><strong><code>page_first_direct</code></strong>：<code>[page, layer, page_size, head, dim]</code>，页内再按层排。一页仍然整体连续（对
+            L3 友好），按层加载时每页每层也有 <code>page_size</code> 个
+            token 连续（对 memcpy 友好），两边都退化到「页」粒度。</li>
+            <li><strong><code>page_head</code></strong>：<code>[page, head, page_size, layer, dim]</code>，每个
+            head 在页内连续。用于不同 TP 规模的实例共享 L3：配置
+            <code>tp_lcm_size</code> 后，页可以按 head 切分存取。</li>
+            <li><strong><code>page_first_kv_split</code></strong>：昇腾
+            MLA 专用，latent 与 rope 部分各占一块 buffer，与 NPU
+            设备池的布局对齐。</li>
+            </ul>
+            <p>布局对 L3
+            的影响是实打实的：存储后端的零拷贝路径要求一页是一段地址连续的内存（NIXL
+            走 O_DIRECT 时还要求页步长按 4KB 对齐），所以 NIXL 只在
+            <code>page_first</code> / <code>page_first_direct</code>
+            下自动开启零拷贝（其他布局退回经过中间缓冲的拷贝），UMBP
+            只接受
+            <code>page_first</code>、<code>page_first_direct</code>、<code>page_head</code>，3FS
+            也会根据布局计算每页字节数。</p>
+            <h3 id="io-后端l1-l2-由谁来搬">IO 后端：L1 ↔︎ L2
+            由谁来搬</h3>
+            <p>确定了布局，下一个问题是谁来执行 L1 ↔︎ L2 的拷贝。GPU
+            上有两种搬运者，<code>--hicache-io-backend</code>
+            在它们之间选择：</p>
+            <figure>
+            <img src="./WikiImage/hicache_io_backend.svg"
+            alt="kernel 与 direct 两种 IO 后端" />
+            <figcaption aria-hidden="true">kernel 与 direct 两种 IO
+            后端</figcaption>
+            </figure>
+            <ul>
+            <li><strong><code>kernel</code>（默认）</strong>：GPU 的 SM
+            自己搬。Host Pool 经过 <code>cudaHostRegister</code> 映射进
+            GPU 地址空间后，kernel 可以直接拿 Host 指针做
+            load/store，每个 warp 用 8 字节非临时访存搬一个
+            item。索引列表放在 GPU 上，任意步长、任意离散的页都能在一次
+            launch 里完成，这正是 <code>page_first</code>
+            能用的前提。代价是占用 SM，和前向计算争抢资源。</li>
+            <li><strong><code>direct</code></strong>：Copy Engine
+            搬。CPU 拿到索引后，把源、目标都连续的 token
+            合并成段，每段发一次异步 copy（CUDA 12.8+ 的
+            <code>page_first_direct</code> 路径可以合并成一次
+            <code>cudaMemcpyBatchAsync</code>）。不占
+            SM，但段越碎调用越多，所以只和「能切出大段」的布局搭配：<code>layer_first</code>
+            或 <code>page_first_direct</code>。</li>
+            <li><strong><code>kernel_ascend</code></strong>：昇腾 NPU
+            专用，NPU 上开启 HiCache 时会被强制设置。</li>
+            </ul>
+            <p>布局与后端是绑在一起选的。<code>ServerArgs._handle_hicache</code>
+            会在启动时按固定顺序修正不兼容的组合：</p>
+            <ol type="1">
+            <li><strong>布局 ↔︎
+            后端</strong>：<code>page_first + direct</code> 自动改为
+            <code>page_first_direct</code>；<code>page_first_direct + kernel</code>
+            自动改用 <code>direct</code>。</li>
+            <li><strong>存储 ↔︎
+            布局</strong>：<code>mooncake + layer_first</code> 按 IO
+            后端改为 <code>page_first</code> 或
+            <code>page_first_direct</code>，不改 IO 后端。</li>
+            </ol>
+            <p>所以实践中常见的组合只有两个：默认的
+            <code>kernel + page_first</code>（SM 搬、L3 零拷贝），以及
+            <code>direct + page_first_direct</code>（不占
+            SM，适合计算很紧的场景）。</p>
+            <h3 id="读路径把延迟藏起来">读路径：把延迟藏起来</h3>
+            <p>有了写策略、布局和搬运者，再看一个请求是怎样把前缀从慢层拉回来的。HiCache
+            的思路是：<strong>每一层的延迟都藏在一个本来就存在的等待里。</strong></p>
+            <figure>
+            <img src="./WikiImage/hicache_read_path.svg"
+            alt="请求读路径与按层流水" />
+            <figcaption
+            aria-hidden="true">请求读路径与按层流水</figcaption>
+            </figure>
+            <ol type="1">
+            <li><strong>入队时 match_prefix</strong>：沿树走一遍，得到
+            L1 命中的设备索引和继续往下只在 L2 的长度。剩下的 token
+            按页哈希去 L3 查询。</li>
+            <li><strong>排队期 L3 → L2</strong>：后台 prefetch 线程先查
+            L3 命中多少页，再按命中数分配 Host 槽位，把数据拉回
+            L2，完成后作为 host
+            节点插回树上。这段时间请求本来就在等调度，L3
+            的延迟藏在排队里。不足 256
+            token（<code>prefetch_threshold</code>）的前缀不值得预取。</li>
+            <li><strong>调度时 L2 →
+            L1</strong>：<code>init_load_back</code>
+            一次性为这段前缀申请显存槽位（不够就先驱逐），要么全拉、要么不拉；太短（少于
+            10 token）的直接重算更划算。</li>
+            <li><strong>前向时逐层等待</strong>：<code>load_stream</code>
+            每拷完一层就记一个 CUDA event，设备 KV Pool 在取第 i 层 KV
+            前只等第 i 层的 event。第 0 层算的时候第 1 层正在拷，L2
+            的延迟藏在逐层前向里。</li>
+            </ol>
+            <p>排队期结束时如果预取还没完成，由
+            <code>--hicache-storage-prefetch-policy</code>
+            决定怎么办：<code>best_effort</code>
+            不等，有多少用多少；<code>wait_complete</code>
+            一直等到完成；<code>timeout</code>（默认）按
+            <code>2s + 0.1s × token数/1024</code> 计算超时，上限
+            30s，这三个参数都可以在
+            <code>--hicache-storage-backend-extra-config</code>
+            里调整。多个 TP rank 之间会做一次 all-reduce，取所有 rank
+            都完成的最小页数，保证各 rank 的树一致。</p>
+            <p>执行链路如下：</p>
+            <pre class="text"><code>  get_next_batch_to_run
+    └─ tree_cache.ready_to_load_host_cache()
+         └─ cache_controller.start_loading()
+              └─ 在 host_to_device_stream 上提交逐层 L2 → L1 搬运
+              └─ 每完成一层，record 对应 CUDA event
+    └─ new_batch.hicache_consumer_index = producer_index
+
+  run_batch
+    └─ tp_worker.set_hicache_consumer(batch.hicache_consumer_index)
+    └─ model forward 访问第 i 层 KV buffer
+         └─ layer_transfer_counter.wait_until(i)
+              └─ current_stream().wait_event(load_events[i])</code></pre>
+            <h4
+            id="scheduler-把本次-load-的-event-generation-绑定到-batch">1.
+            Scheduler 把本次 load 的 event generation 绑定到 batch</h4>
+            <p>构造 prefill batch 时，scheduler 会触发 HiCache
+            load，并把返回的 producer index 保存到 batch：</p>
+            <div class="sourceCode" id="cb2"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>  new_batch.hicache_consumer_index <span class="op">=</span> (</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>      <span class="va">self</span>.tree_cache.ready_to_load_host_cache()</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div>
+            <p>batch 构造与 consumer index</p>
+            <p>start_loading() 内部会轮换一个 LayerLoadingEvent，然后在
+            host_to_device_stream 上提交所有层的
+            load。每层完成后调用：</p>
+            <div class="sourceCode" id="cb3"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>  on_layer_done(layer_id)</span></code></pre></div>
+            <p>对应的 LayerLoadingEvent.complete(layer_id) 会记录该层的
+            CUDA event。逐层提交 · event 记录</p>
+            <h4 id="run_batch-设置当前-batch-要等待的-event-集合">2.
+            run_batch 设置当前 batch 要等待的 event 集合</h4>
+            <p>进入 forward 前，TP worker 执行：</p>
+            <div class="sourceCode" id="cb4"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span>.set_hicache_consumer(batch.hicache_consumer_index)</span></code></pre></div>
+            <p>这只是设置 LayerDoneCounter.consumer_index，本身不会阻塞
+            CPU。worker 设置 consumer</p>
+            <h4 id="第-i-层访问-kv-时插入第-i-层-wait-event">3. 第 i
+            层访问 KV 时插入第 i 层 wait event</h4>
+            <p>以普通 KV pool 为例：</p>
+            <div class="sourceCode" id="cb5"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>  <span class="kw">def</span> get_key_buffer(<span class="va">self</span>, layer_id):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="va">self</span>.layer_transfer_counter <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>          <span class="va">self</span>.layer_transfer_counter.wait_until(layer_id <span class="op">-</span> <span class="va">self</span>.start_layer)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span> <span class="va">self</span>._get_key_buffer(layer_id)</span></code></pre></div>
+            <p>get_value_buffer() 也有相同逻辑。KV buffer 读取</p>
+            <p>wait_until() 最终执行：</p>
+            <div class="sourceCode" id="cb6"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span>.events[<span class="va">self</span>.consumer_index].wait(threshold)</span></code></pre></div>
+            <p>而 LayerLoadingEvent.wait() 执行：</p>
+            <div class="sourceCode" id="cb7"><pre
+            class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>  device_module.current_stream().wait_event(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>      <span class="va">self</span>.load_events[layer_index]</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div>
+            <p>因此插入的是当前 forward stream 对 HiCache load stream 的
+            CUDA event 依赖。等待实现</p>
+            <h4 id="实际依赖关系">4. 实际依赖关系</h4>
+            <p>对第 i 层：</p>
+            <pre class="text"><code>  L2 → L1 load(layer i)
+            │
+            └─ record load_done[i]
+                           │
+  forward stream ─ wait_event(load_done[i])
+                           │
+                           └─ attention(layer i) 读取 KV</code></pre>
+            <p>因此：</p>
+            <pre class="text"><code>  load(layer 0) → attention(layer 0)
+  load(layer 1) → attention(layer 1)
+  load(layer 2) → attention(layer 2)
+  ...</code></pre>
+            <p>第 i+1 层的 load 可以和第 i 层的 forward 同时执行：</p>
+            <pre class="text"><code>  H2D stream     load(0) → load(1) → load(2) → load(3) ...
+                           │
+  Forward stream          wait(0) → layer0 → wait(1) → layer1 ...</code></pre>
+            <p>如果 load(i) 已经完成，wait_event(i)
+            基本不会造成额外等待。如果 forward 走到第 i
+            层时搬运还没完成，forward stream 会在该位置等待。</p>
+            <h4 id="是否需要显式同步">5. 是否需要显式同步</h4>
+            <p>需要，但同步粒度是每层 CUDA event：</p>
+            <ul>
+            <li>需要 load(i) 和 forward(i) 之间的依赖，否则 forward
+            可能读取尚未完成的 L1 KV。</li>
+            <li>不需要 CPU synchronize()。</li>
+            <li>不需要等待全部层 load 完成。</li>
+            <li>不需要在 get_next_batch_to_run 和 run_batch 之间做全局
+            barrier。</li>
+            </ul>
+            <p>需要注意，代码中的依赖是由 KV pool 的
+            get_key_buffer()、get_value_buffer() 等访问入口建立的。模型
+            attention backend 必须通过这些接口获取 KV
+            buffer。代码也明确说明 这些接口带有 layer-wise KV loading
+            synchronization，内部直接访问 _get_key_buffer()
+            会绕过这个保护。KV pool 注释与实现</p>
+            <p>对于 DSA indexer、SWA、Mamba 等 cache pool，也有同样的
+            wait_until(layer_id) 入口。具体等待点可能是 index-K
+            buffer、full KV buffer、SWA buffer 或 Mamba state，取决
+            于该层使用的 cache 类型。DSA cache 等待 · Mamba cache
+            等待</p>
+            <p>当前 profile 里看到 hicache.start_loading 与
+            scheduler.run_batch overlap，正是这套逐层 CUDA event
+            依赖工作的结果。</p>
+            <h3 id="结合实现">结合实现</h3>
+            <p>代码集中在 <code>python/sglang/srt/</code>
+            下的几个文件，各自对应上面的一个抽象：</p>
+            <table>
+            <colgroup>
+            <col style="width: 50%" />
+            <col style="width: 50%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>抽象</th>
+            <th>位置</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>三层状态的树：<code>HiRadixCache</code>（写策略、驱逐、<code>load_back</code>、prefetch
+            的树侧逻辑）</td>
+            <td><code>mem_cache/hiradix_cache.py</code></td>
+            </tr>
+            <tr>
+            <td>数据平面：<code>HiCacheController</code>（<code>write_stream</code>
+            /
+            <code>load_stream</code>、<code>LayerDoneCounter</code>、prefetch
+            / backup 线程）</td>
+            <td><code>managers/cache_controller.py</code></td>
+            </tr>
+            <tr>
+            <td>L2：<code>HostKVCache</code> 基类与
+            <code>MHATokenToKVPoolHost</code> /
+            <code>MLATokenToKVPoolHost</code>（布局 × 后端分发）</td>
+            <td><code>mem_cache/pool_host/</code></td>
+            </tr>
+            <tr>
+            <td>L3：<code>HiCacheStorage</code> 接口与各后端</td>
+            <td><code>mem_cache/hicache_storage.py</code>、<code>mem_cache/storage/</code></td>
+            </tr>
+            <tr>
+            <td>参数定义与自动修正</td>
+            <td><code>server_args.py</code>（<code>_handle_hicache</code>）</td>
+            </tr>
+            <tr>
+            <td>传输 kernel</td>
+            <td><code>sgl-kernel/csrc/kvcacheio/transfer.cu</code></td>
+            </tr>
+            </tbody>
+            </table>
+            <p>几个值得知道的工程细节：</p>
+            <ul>
+            <li><strong>写策略只是一个阈值</strong>。<code>HiRadixCache</code>
+            里
+            <code>write_through_threshold = 1 if write_through else 2</code>，节点每被插入或命中一次，<code>_inc_hit_count</code>
+            就加一，到阈值就调用
+            <code>write_backup</code>；<code>write_back</code>
+            直接跳过计数。写策略还可以在 attach
+            存储后端时动态修改。</li>
+            <li><strong>备份必须是从根开始的连续前缀</strong>。<code>write_backup</code>
+            在父节点尚未备份时直接跳过，这保证了
+            <code>match_prefix</code> 往上找 <code>last_host_node</code>
+            时不会遇到「中间断开」的情况，L3
+            的前缀哈希链也因此成立。</li>
+            <li><strong>布局只改步长，不复制数据</strong>。<code>page_first</code>
+            下 Host Pool 的 shape 是
+            <code>[2, token, layer, head, dim]</code>，初始化时用
+            <code>transpose(0, 1)</code>
+            得到每层的跨步视图并预先算好每层的指针表，按层加载的 kernel
+            直接吃这些视图，自己处理不同的 src / dst 步长。</li>
+            <li><strong><code>page_first</code>
+            的写回经过显存中转</strong>。D2H 写入
+            <code>page_first</code> 时目标是跨步的，直接写很零碎；JIT
+            可用时会先在显存里按 <code>page_first</code>
+            顺序拼好（每次最多 64 页的 staging buffer），再整块写回
+            Host。</li>
+            <li><strong>按层同步是三缓冲的</strong>。<code>LayerDoneCounter</code>
+            维护 3 组 per-layer event，供 overlap
+            调度下「上一批还在用、下一批已经开始加载」的场景轮换使用。</li>
+            </ul>
+            <h3 id="小结">小结</h3>
+            <p>HiCache 的核心是把「KV 在哪一层」变成 Radix Tree
+            节点上的状态：<code>value</code>
+            表示在显存，<code>host_value</code> 表示在内存，L3
+            只认页哈希。这样调度器仍然只面对一棵树，驱逐就是把字段置空，命中就是把字段补上。围绕这个抽象，三个参数各自回答一个问题：<code>--hicache-write-policy</code>
+            决定写 L2
+            的时机，在写流量和驱逐成本之间取舍；<code>--hicache-mem-layout</code>
+            决定 Host 里 KV
+            的摆放顺序，在「按层加载」和「按页存取」之间取舍；<code>--hicache-io-backend</code>
+            决定由 SM 还是 Copy Engine
+            来搬，它能不能用、划不划算取决于布局切出了多少连续段。三层的延迟则分别藏在排队、逐层前向和后台线程里，不让
+            GPU 空等。</p>
+          </main>
+        <aside class="wiki-toc">
+      <ul>
+      <li><a href="#核心抽象一棵树三层存储"
+      id="toc-核心抽象一棵树三层存储">核心抽象：一棵树，三层存储</a></li>
+      <li><a href="#写策略什么时候把-l1-写到-l2"
+      id="toc-写策略什么时候把-l1-写到-l2">写策略：什么时候把 L1 写到
+      L2</a></li>
+      <li><a href="#内存布局同一份-kv两种搬运粒度"
+      id="toc-内存布局同一份-kv两种搬运粒度">内存布局：同一份
+      KV，两种搬运粒度</a></li>
+      <li><a href="#io-后端l1-l2-由谁来搬"
+      id="toc-io-后端l1-l2-由谁来搬">IO 后端：L1 ↔︎ L2 由谁来搬</a></li>
+      <li><a href="#读路径把延迟藏起来"
+      id="toc-读路径把延迟藏起来">读路径：把延迟藏起来</a></li>
+      <li><a href="#结合实现" id="toc-结合实现">结合实现</a></li>
+      <li><a href="#小结" id="toc-小结">小结</a></li>
+      </ul>
+    </aside>
+      </div>
+</body>
+
+</html>

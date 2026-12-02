@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 610" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#868e96"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="610" rx="12" fill="#ffffff"/>
+  <text x="460" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">HiCache：一棵 Radix Tree，三层存储</text>
+  <text x="460" y="58" text-anchor="middle" font-size="13" fill="#868e96">树节点记录 KV 在哪一层；数据在相邻两层之间按需搬运，L3 从不直接接触显存</text>
+
+  <!-- L1 -->
+  <rect x="40" y="80" width="540" height="100" rx="10" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="40" y="80" width="540" height="26" rx="10" fill="#4c6ef5"/>
+  <text x="54" y="98" font-size="14" font-weight="700" fill="#ffffff">L1 · GPU HBM　设备 KV Pool</text>
+  <text x="58" y="128" font-size="12.5" fill="#343a40" font-family="monospace">node.value = 设备槽位索引</text>
+  <text x="58" y="149" font-size="12" fill="#495057">attention 直接读取；容量 = 显存扣除权重与激活后的余量，最小最快</text>
+  <text x="58" y="168" font-size="11.5" fill="#868e96">MHATokenToKVPool / MLATokenToKVPool（mem_cache/memory_pool.py）</text>
+
+  <!-- L1 <-> L2 arrows -->
+  <path d="M170 182 L170 246" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="182" y="208" font-size="12.5" font-weight="700" fill="#0b7285">write · D2H</text>
+  <text x="182" y="226" font-size="11.5" fill="#868e96">write_stream，时机由</text>
+  <text x="182" y="242" font-size="11.5" fill="#868e96">--hicache-write-policy 决定</text>
+  <path d="M430 246 L430 182" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="442" y="208" font-size="12.5" font-weight="700" fill="#3b5bdb">load_back · H2D</text>
+  <text x="442" y="226" font-size="11.5" fill="#868e96">load_stream，逐层拷贝</text>
+  <text x="442" y="242" font-size="11.5" fill="#868e96">与前向计算重叠</text>
+
+  <!-- L2 -->
+  <rect x="40" y="250" width="540" height="100" rx="10" fill="#e6fcf5" stroke="#0ca678"/>
+  <rect x="40" y="250" width="540" height="26" rx="10" fill="#0ca678"/>
+  <text x="54" y="268" font-size="14" font-weight="700" fill="#ffffff">L2 · Host Pinned DRAM　Host KV Pool</text>
+  <text x="58" y="298" font-size="12.5" fill="#343a40" font-family="monospace">node.host_value = Host 槽位索引</text>
+  <text x="58" y="319" font-size="12" fill="#495057">容量 = --hicache-ratio × 设备池（默认 2.0），或 --hicache-size GB</text>
+  <text x="58" y="338" font-size="11.5" fill="#868e96">布局 --hicache-mem-layout · 搬运者 --hicache-io-backend（pool_host/）</text>
+
+  <!-- L2 <-> L3 arrows -->
+  <path d="M170 352 L170 416" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="182" y="378" font-size="12.5" font-weight="700" fill="#e8590c">backup · page set</text>
+  <text x="182" y="396" font-size="11.5" fill="#868e96">L2 写入确认后，</text>
+  <text x="182" y="412" font-size="11.5" fill="#868e96">由 backup 线程异步写出</text>
+  <path d="M430 416 L430 352" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="442" y="378" font-size="12.5" font-weight="700" fill="#e8590c">prefetch · page get</text>
+  <text x="442" y="396" font-size="11.5" fill="#868e96">请求到达即启动，</text>
+  <text x="442" y="412" font-size="11.5" fill="#868e96">由 prefetch 线程拉回</text>
+
+  <!-- L3 -->
+  <rect x="40" y="420" width="540" height="100" rx="10" fill="#fff9db" stroke="#f08c00"/>
+  <rect x="40" y="420" width="540" height="26" rx="10" fill="#f08c00"/>
+  <text x="54" y="438" font-size="14" font-weight="700" fill="#ffffff">L3 · 外部存储　HiCacheStorage</text>
+  <text x="58" y="468" font-size="12.5" fill="#343a40" font-family="monospace">node.hash_value = 每页的内容哈希</text>
+  <text x="58" y="489" font-size="12" fill="#495057">按 key 寻址，不占树上的槽位；可跨实例、跨重启共享</text>
+  <text x="58" y="508" font-size="11.5" fill="#868e96">--hicache-storage-backend = file / mooncake / hf3fs / nixl / aibrix …</text>
+
+  <!-- Right column: one prefix node in three shapes -->
+  <text x="742" y="94" text-anchor="middle" font-size="12.5" font-weight="700" fill="#495057">同一段前缀（2048 token）的三种形态</text>
+  <rect x="604" y="106" width="276" height="74" rx="10" fill="#ffffff" stroke="#4c6ef5"/>
+  <text x="620" y="128" font-size="12" fill="#3b5bdb" font-family="monospace">value      = [1024 … 3071]</text>
+  <text x="620" y="147" font-size="12" fill="#0b7285" font-family="monospace">host_value = [0 … 2047]</text>
+  <text x="620" y="168" font-size="11.5" fill="#868e96">L1 + L2：热数据，直接复用</text>
+
+  <rect x="604" y="276" width="276" height="74" rx="10" fill="#ffffff" stroke="#0ca678"/>
+  <text x="620" y="298" font-size="12" fill="#adb5bd" font-family="monospace">value      = None  (evicted)</text>
+  <text x="620" y="317" font-size="12" fill="#0b7285" font-family="monospace">host_value = [0 … 2047]</text>
+  <text x="620" y="338" font-size="11.5" fill="#868e96">仅 L2：命中后 load_back 回 L1</text>
+
+  <rect x="604" y="446" width="276" height="74" rx="10" fill="#ffffff" stroke="#f08c00"/>
+  <text x="620" y="468" font-size="12" fill="#adb5bd" font-family="monospace">树上没有这个节点</text>
+  <text x="620" y="487" font-size="12" fill="#e8590c" font-family="monospace">storage: a3f1…, 9c2e…, …</text>
+  <text x="620" y="508" font-size="11.5" fill="#868e96">仅 L3：prefetch 后以 host 节点插回</text>
+
+  <!-- Note -->
+  <rect x="40" y="540" width="840" height="50" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="58" y="561" font-size="12" fill="#495057">关键：层级归属就是节点上哪些字段非空。写入保持「在 L1 的已备份节点也在 L2」，所以驱逐 L1 只需把 value 置空；</text>
+  <text x="58" y="580" font-size="12" fill="#495057">L3 只认哈希，所以它不需要知道树的形状，也能被别的实例命中。</text>
+</svg>

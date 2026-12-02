@@ -27,8 +27,13 @@
         - [Cascade Attention](./cascade_attention.md)
         - [Paged Attention](./paged_attention.md)
         - [Chunked Prefill](./chunked_prefill.md)
-        - [KV Cache](./kv_cache_size.md)
-    - [Prefill Logprob MSE](./prefill_e2e_precision.md)
+        - [Loop Transformer](./loop_transformer.md)
+    - Precision
+        - [Prefill MSE](./prefill_e2e_precision.md)
+    - Model Params
+        - [kimi k3 weight](./kimi_k3_weight.md)
+    - [KV Cache](./kv_cache_size.md)
+    - [Prefill ITPS Loss](./prefill_loss.md)
     - [Math Ops](./math_ops.md)
         - [Norm](./normalization.md)
     - [MLP](./mlp.md)
@@ -37,7 +42,6 @@
     - Residual
         - [Attention Residuals](./attention_residuals.md)
         - [mHC](./mhc.md)
-    - [Loop Transformer](./loop_transformer.md)
     - [Communication](./communication.md)
         - [Topology](./topology.md)
         - [SBO](./sbo.md)
@@ -74,17 +78,16 @@
         - [Multi-GPU Communication & Execution](./torch_multi_gpu.md)
     - Engine Abstraction
         - [Memory Pool](./memory_pool.md)
+            - [HiCache](./hicache.md)
         - [Communicator](./communicator.md)
         - [PD Design](./disaggregation_design.md)
         - [Batch](./batch_design.md)
         - [VRAM Usage](./vram_usage.md)
-            - [Budget & Metrics](./vram_budget.md)
-            - [Weights & KV Cache](./vram_persistent.md)
+            - [Budget](./vram_budget.md)
+            - [VRAM Persistant](./vram_persistent.md)
             - [Runtime Activation](./vram_runtime.md)
             - [CUDA Graph Memory](./vram_cuda_graph.md)
             - [Communication Buffers](./vram_communication.md)
-    - Model Params
-        - [kimi k3 weight](./kimi_k3_weight.md)
 - 硬件基础
     - [GPU 架构演变史](./gpu_arch_history.md)
     - Hardware

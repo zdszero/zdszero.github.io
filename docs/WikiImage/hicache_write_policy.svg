@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 470" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#868e96"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="470" rx="12" fill="#ffffff"/>
+  <text x="460" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">--hicache-write-policy：什么时候把 L1 的 KV 写到 L2</text>
+  <text x="460" y="58" text-anchor="middle" font-size="13" fill="#868e96">同一个树节点的三个时刻；绿色 = 异步 D2H（write_stream），红色 = 驱逐路径上的同步写或数据丢失</text>
+
+  <!-- column headers -->
+  <text x="300" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#495057">① prefill 完成，节点插入</text>
+  <text x="500" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#495057">② 被第 2 次命中</text>
+  <text x="700" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#495057">③ L1 不够，驱逐该节点</text>
+  <path d="M200 104 L840 104" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="846" y="108" font-size="11.5" fill="#868e96">时间</text>
+
+  <!-- Row 1: write_through -->
+  <rect x="40" y="120" width="140" height="80" rx="10" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="110" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="#0b7285">write_through</text>
+  <text x="110" y="168" text-anchor="middle" font-size="11.5" fill="#868e96">默认 · 阈值 1</text>
+  <text x="110" y="186" text-anchor="middle" font-size="11.5" fill="#868e96">hit_count ≥ 1 即写</text>
+  <rect x="220" y="128" width="160" height="64" rx="8" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="300" y="154" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b7285">立刻 D2H</text>
+  <text x="300" y="174" text-anchor="middle" font-size="11.5" fill="#495057">写完前锁住节点</text>
+  <rect x="420" y="128" width="160" height="64" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="500" y="164" text-anchor="middle" font-size="12" fill="#868e96">已在 L2，无事发生</text>
+  <rect x="620" y="128" width="160" height="64" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="700" y="154" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3b5bdb">只释放 L1 槽位</text>
+  <text x="700" y="174" text-anchor="middle" font-size="11.5" fill="#495057">节点降级为 host-only</text>
+
+  <!-- Row 2: write_through_selective -->
+  <rect x="40" y="216" width="140" height="80" rx="10" fill="#f3f0ff" stroke="#7048e8"/>
+  <text x="110" y="244" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5f3dc4">write_through_</text>
+  <text x="110" y="261" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5f3dc4">selective</text>
+  <text x="110" y="282" text-anchor="middle" font-size="11.5" fill="#868e96">阈值 2</text>
+  <rect x="220" y="224" width="160" height="64" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="300" y="250" text-anchor="middle" font-size="12" fill="#868e96">hit_count = 1</text>
+  <text x="300" y="270" text-anchor="middle" font-size="12" fill="#868e96">不写</text>
+  <rect x="420" y="224" width="160" height="64" rx="8" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="500" y="250" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b7285">hit_count = 2 → D2H</text>
+  <text x="500" y="270" text-anchor="middle" font-size="11.5" fill="#495057">只备份被复用过的前缀</text>
+  <rect x="620" y="224" width="160" height="64" rx="8" fill="#fff5f5" stroke="#fa5252"/>
+  <text x="700" y="248" text-anchor="middle" font-size="12" fill="#495057">已备份：同 write_through</text>
+  <text x="700" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#c92a2a">未备份：直接删掉</text>
+  <text x="700" y="284" text-anchor="middle" font-size="11" fill="#868e96">下次只能重算</text>
+
+  <!-- Row 3: write_back -->
+  <rect x="40" y="312" width="140" height="80" rx="10" fill="#fff4e6" stroke="#f08c00"/>
+  <text x="110" y="340" text-anchor="middle" font-size="13" font-weight="700" fill="#e8590c">write_back</text>
+  <text x="110" y="360" text-anchor="middle" font-size="11.5" fill="#868e96">不计 hit_count</text>
+  <text x="110" y="378" text-anchor="middle" font-size="11.5" fill="#868e96">将来会废弃</text>
+  <rect x="220" y="320" width="160" height="64" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="300" y="356" text-anchor="middle" font-size="12" fill="#868e96">不写</text>
+  <rect x="420" y="320" width="160" height="64" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="500" y="356" text-anchor="middle" font-size="12" fill="#868e96">不写</text>
+  <rect x="620" y="320" width="160" height="64" rx="8" fill="#fff5f5" stroke="#fa5252"/>
+  <text x="700" y="344" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c92a2a">现在才 D2H，并同步等待</text>
+  <text x="700" y="364" text-anchor="middle" font-size="11.5" fill="#495057">写完才能释放 L1 槽位</text>
+  <text x="700" y="379" text-anchor="middle" font-size="11" fill="#868e96">写不进 L2 则整棵子树丢弃</text>
+
+  <!-- Note -->
+  <rect x="40" y="408" width="840" height="48" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="58" y="428" font-size="12" fill="#495057">取舍：越早写，PCIe 写流量越大，但驱逐几乎免费、L2 命中率越高；越晚写，流量越省，但成本被推到驱逐这条关键路径上。</text>
+  <text x="58" y="446" font-size="12" fill="#495057">开启 L3 时，L2 写入确认（ack）之后才会继续 backup 到 L3，所以写策略同样决定了 L3 里有什么。</text>
+</svg>

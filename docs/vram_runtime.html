@@ -62,7 +62,9 @@
             出现又消失</strong>的部分：activation（中间张量）、kernel
             workspace，以及被 CUDA Graph
             固定下来的运行时峰值。它们单个不大，却决定了 OOM
-            边界，因为它们必须塞进 persistent 部分用剩的那点余量里。</p>
+            边界，因为它们必须塞进 persistent
+            部分用剩的那点余量里。和它们分享这份余量的，还有绕过
+            PyTorch、在运行期才长出来的池外显存，见“动态显存的两个账户”一节。</p>
             <h3
             id="问题运行时显存不能等用到时再算">问题：运行时显存不能等用到时再算</h3>
             <p>推理引擎启动时要先决定 KV cache pool 有多大：KV cache
@@ -361,6 +363,197 @@
             Graph</a>。这块常驻具体由哪几项组成、怎么从启动日志里量出来，见
             <a href="./vram_cuda_graph.html">CUDA Graph
             显存：怎么算、怎么测</a>。</p>
+            <h3
+            id="动态显存的两个账户池内与池外">动态显存的两个账户：池内与池外</h3>
+            <p>前面几节按“大小由谁决定”给运行时显存分类。排查运行期 OOM
+            时还要看另一个维度：<strong>这块显存是谁向驱动要的</strong>。算子的
+            buffer 是否进 PyTorch
+            显存池，取决于它的申请方式，和它是不是“算子的
+            buffer”无关。用 <code>torch.empty</code> 申请的 workspace
+            在池里；库内部直接调 <code>cudaMalloc</code> /
+            <code>cuMemCreate</code> 的就不在。</p>
+            <p>KV pool 在启动时按当时测得的空闲显存一次分满（公式见 <a
+            href="./vram_budget.html">显存预算与统计口径</a>），之后所有运行期分配都只能从剩下的余量里拿。这份余量被两个账户共享：</p>
+            <ul>
+            <li><strong>池内的动态部分</strong>：经过 PyTorch caching
+            allocator 的分配，包括 activation、<code>torch.empty</code>
+            出来的 workspace，以及 allocator
+            缓存着、还没还给驱动的空闲块。张量释放后，block
+            回到缓存而不是还给驱动，下一次分配直接复用。碎片问题只会出现在这里：<code>reserved − allocated</code>
+            是空闲总量，但这些空闲可能分散在多个 segment 里，每个
+            segment 又被存活的小张量钉住，还不回驱动。</li>
+            <li><strong>池外、运行期才长出来的部分</strong>：绕过
+            allocator 直接向驱动申请，并且发生在 KV
+            定容之后的显存。典型来源有三类：
+            <ul>
+            <li>NCCL 与某个 peer 的连接和 buffer
+            往往在第一次真正通信时才分配（见 <a
+            href="./vram_communication.html">通信与传输显存</a>）。</li>
+            <li>kernel 代码第一次被调用时才加载进显存。CUDA 12.2
+            起模块默认懒加载，一个没跑过的 kernel 不会提前占显存。</li>
+            <li>Triton、DeepGEMM、CuTe 等 JIT kernel
+            在第一次遇到某种配置时编译，编译产物随即加载。新配置可能在服务运行几小时甚至几天后才第一次出现。</li>
+            </ul></li>
+            </ul>
+            <figure>
+            <img src="./WikiImage/vram_runtime_pool_accounts.svg"
+            alt="运行期余量被池内与池外两个账户共享" />
+            <figcaption
+            aria-hidden="true">运行期余量被池内与池外两个账户共享</figcaption>
+            </figure>
+            <p>两个账户的区别决定了排查方向：</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th></th>
+            <th>池内的动态部分</th>
+            <th>池外的运行期增长</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>谁看得见</td>
+            <td><code>memory_allocated()</code> /
+            <code>memory_reserved()</code></td>
+            <td>只有 <code>mem_get_info()</code>、NVML / nvidia-smi</td>
+            </tr>
+            <tr>
+            <td>典型故障</td>
+            <td>碎片：空闲总量够，但没有一块连续的够大</td>
+            <td>余量被悄悄吃掉，池内峰值原本装得下，现在装不下了</td>
+            </tr>
+            <tr>
+            <td><code>empty_cache()</code></td>
+            <td>只能还掉整段都空闲的 segment</td>
+            <td>无效，这部分不归 PyTorch 管</td>
+            </tr>
+            <tr>
+            <td><code>PYTORCH_CUDA_ALLOC_CONF</code></td>
+            <td><code>expandable_segments</code> 能减轻碎片</td>
+            <td>无效</td>
+            </tr>
+            <tr>
+            <td>根本对策</td>
+            <td>封顶单次 forward 的 token
+            数（<code>chunked_prefill_size</code>），减少尺寸多变的分配</td>
+            <td>把分配挪到 KV 定容之前，让它进入预算</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>两个账户会互相挤占，但不对等。caching allocator
+            只在<strong>自己的</strong>分配失败时才归还缓存的空闲块，其他库调
+            <code>cudaMalloc</code> 失败时它不会让出。所以
+            <code>reserved</code> 里还有几 GB 空闲时，NCCL
+            或第三方库的分配照样可能失败。反过来，池外已经占走的显存，池内永远用不上。</p>
+            <h4
+            id="为什么池外增长危险它发生在-kv-定容之后">为什么池外增长危险：它发生在
+            KV 定容之后</h4>
+            <p>启动顺序是：建通信组，测
+            <code>pre_model_load_memory</code>，加载权重，按剩余显存分配
+            KV，capture CUDA Graph，warmup，然后接流量。KV
+            定容只能看见那一刻之前已经发生的分配。之后长出来的池外显存只能从余量里扣，而下一节的余量公式是按
+            activation、CUDA Graph 和 DeepEP
+            估的，除了按并行规模估的那一项，没有专门为它留的余量。</p>
+            <p>结果是：每次 forward 的 activation
+            峰值本来装得下，余量被池外占掉一部分之后，某次长 chunk
+            的分配就失败了。报错发生在一个普通的
+            <code>torch.empty</code>
+            上，看起来像池内问题，根源却在池外。</p>
+            <p>SGLang 处理这类问题的思路一致：<strong>把池外分配提前到
+            KV 定容之前，让它被启动时的测量计入。</strong></p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>来源</th>
+            <th>做法</th>
+            <th>位置</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>NCCL 懒建立的连接</td>
+            <td>测 <code>pre_model_load_memory</code>
+            之前，先做一次通信，把传输资源分配出来（<code>--pre-warm-nccl</code>，以及
+            TP lm_head all-to-all 的预热）</td>
+            <td><code>distributed/bootstrap.py</code></td>
+            </tr>
+            <tr>
+            <td>Kimi-K3 KDA 的 CuTe kernel</td>
+            <td>权重加载完、测量加载后空闲显存之前，每个 PP worker
+            在本地编译全部 serving variant（luno-5588）</td>
+            <td><code>KimiK3LinearForCausalLM.precompile_kernels_after_loading()</code>（<code>models/kimi_k3.py</code>）</td>
+            </tr>
+            <tr>
+            <td>其他 JIT 与 autotune</td>
+            <td>接流量前按真实长度跑一轮 prefill，预热 DeepGEMM
+            JIT、attention plan buffer、MoE all-to-all buffer 和 Triton
+            autotune</td>
+            <td><code>entrypoints/warmup_sweep.py</code>，由
+            <code>SGLANG_WARMUP_PREFILL_LENS</code> 开启</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>几点细节：</p>
+            <ul>
+            <li><strong>luno-5588
+            的直接动机是首请求延迟，显存是附带的收益。</strong> 每个 PP
+            worker 有自己的 CuTe
+            编译缓存。不预编译的话，第一个请求会在每个 stage
+            上依次冷编译，代码注释写的是 <em>Compile locally instead of
+            letting the first request compile serially through all
+            stages</em>。显存上的收益来自时机：预编译在
+            <code>load_model()</code>
+            内部执行（<code>maybe_precompile_model_kernels_after_loading()</code>），前后各做一次
+            <code>synchronize</code> 和
+            <code>empty_cache</code>，然后才测加载后的空闲显存。编译产物占用的驱动显存因此计入权重加载的增量，KV
+            定容时已经扣掉。编译时用来推导形状的样例张量是
+            <code>torch.empty</code>
+            申请的，属于池内，<code>empty_cache</code>
+            会把它们还掉。</li>
+            <li><strong>warmup sweep 发生在 KV 定容之后。</strong>
+            它不能把池外增长计入 KV
+            预算，只能让这部分在启动时就出现。余量真的不够时，服务会在启动阶段
+            OOM，而不是运行几天后才出问题。</li>
+            <li><strong><code>expandable_segments</code>
+            不是免费的。</strong> 开启后，池内所有分配（默认也包括 KV
+            pool）都改由 CUDA VMM 提供物理页。依赖 CUDA IPC
+            句柄的组件会受影响，PD 分离时注册给传输引擎的 KV
+            内存也变成了 VMM 内存。改之前要先实测 KV 传输，细节见 <a
+            href="./torch_memory_management.html">显存管理与生命周期</a>。</li>
+            </ul>
+            <h4 id="判断一次运行期-oom-属于哪个账户">判断一次运行期 OOM
+            属于哪个账户</h4>
+            <p>PyTorch 的 OOM 报错里已经带了拆分（字段含义见 <a
+            href="./torch_memory_management.html">显存管理与生命周期</a>）：</p>
+            <pre class="text"><code>池外占用 ≈ this process has … in use − (allocated by PyTorch + reserved but unallocated)</code></pre>
+            <ul>
+            <li><strong>池外占用比服务就绪时明显变大</strong>：池外在增长。查运行期才出现的
+            NCCL 通信组合、新出现的 JIT 配置、第三方库的直接分配。调
+            allocator 配置没有用。</li>
+            <li><strong><code>reserved but unallocated</code> 已经大于
+            <code>Tried to allocate</code>，分配仍然失败</strong>：碎片。allocator
+            在抛 OOM 之前，已经把整段都空闲的 segment
+            还给驱动并重试过一次，剩下的空闲都在仍有存活张量的 segment
+            里。所以定期调用 <code>gc.collect()</code> 加
+            <code>empty_cache()</code> 解决不了碎片，除非钉住 segment
+            的小张量本来就是因为循环引用迟迟没被释放。</li>
+            <li><strong><code>allocated</code>
+            在几天里持续上涨</strong>：张量泄漏，用 memory snapshot
+            找到持有者。</li>
+            </ul>
+            <p>要让第一条可比，需要一个基线：服务就绪后记录一次
+            <code>mem_get_info()</code> 得到的已用量减去
+            <code>memory_reserved()</code>，之后定期对比。</p>
             <h3 id="在-sglang-中给运行时显存留多少余量">在 SGLang
             中：给运行时显存留多少余量</h3>
             <p>KV cache pool 的大小由 <code>mem_fraction_static</code>
@@ -409,6 +602,8 @@ mem_fraction_static = (gpu_mem - reserved_mem) / gpu_mem</code></pre>
             <li><strong>decode 中 OOM</strong>：看 running batch
             是否超过 capture 上限而退回 eager 路径，eager
             路径的临时分配不在私有池里。</li>
+            <li><strong>服务运行很久之后才
+            OOM</strong>：先按“动态显存的两个账户”一节的公式算池外占用，和就绪时的基线比，分清是池外增长、碎片还是泄漏，再决定调什么。</li>
             <li><strong>调参方向</strong>：降低
             <code>chunked_prefill_size</code> 直接压 prefill 峰值；降低
             <code>mem_fraction_static</code>
@@ -421,8 +616,11 @@ mem_fraction_static = (gpu_mem - reserved_mem) / gpu_mem</code></pre>
             prefill 限制单次 token
             数，分别从不同方向把峰值封顶。workspace
             要区分预分配（固定开销）和按需（计入峰值），CUDA Graph 则把
-            decode 最大 batch 的峰值变成常驻。SGLang 的
-            <code>mem_fraction_static</code>
+            decode 最大 batch
+            的峰值变成常驻。按分配者看，余量还被池内和池外两个账户共享：池内的问题是碎片，靠封顶
+            token 数和 allocator 配置处理；池外的问题是在 KV
+            定容之后才长出来，只能靠预热、预编译把它提前到测量之前。SGLang
+            的 <code>mem_fraction_static</code>
             启发式正是按这几个封顶量来给运行时留余量的，理解它们，就能判断一次
             OOM 是该调 KV 容量，还是该限制单次 forward 的规模。</p>
           </main>
@@ -444,6 +642,8 @@ mem_fraction_static = (gpu_mem - reserved_mem) / gpu_mem</code></pre>
       <li><a href="#cuda-graph-把-capture-时的峰值钉住"
       id="toc-cuda-graph-把-capture-时的峰值钉住">CUDA Graph 把 capture
       时的峰值钉住</a></li>
+      <li><a href="#动态显存的两个账户池内与池外"
+      id="toc-动态显存的两个账户池内与池外">动态显存的两个账户：池内与池外</a></li>
       <li><a href="#在-sglang-中给运行时显存留多少余量"
       id="toc-在-sglang-中给运行时显存留多少余量">在 SGLang
       中：给运行时显存留多少余量</a></li>

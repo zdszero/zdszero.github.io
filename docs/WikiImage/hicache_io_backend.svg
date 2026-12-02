@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 600" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#868e96"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="600" rx="12" fill="#ffffff"/>
+  <text x="460" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">--hicache-io-backend：L1 ↔ L2 由谁来搬</text>
+  <text x="460" y="58" text-anchor="middle" font-size="13" fill="#868e96">同一批离散的页，两种搬运者；能不能用、划不划算，取决于 Host 布局切出多少连续段</text>
+
+  <!-- kernel panel -->
+  <rect x="40" y="78" width="410" height="200" rx="10" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="40" y="78" width="410" height="26" rx="10" fill="#4c6ef5"/>
+  <text x="54" y="96" font-size="14" font-weight="700" fill="#ffffff">kernel（默认）　搬运者 = GPU SM</text>
+  <rect x="62" y="118" width="120" height="58" rx="8" fill="#ffffff" stroke="#0ca678"/>
+  <text x="122" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#0b7285">Pinned Host</text>
+  <text x="122" y="161" text-anchor="middle" font-size="11" fill="#868e96" font-family="monospace">UVA 指针</text>
+  <rect x="308" y="118" width="120" height="58" rx="8" fill="#ffffff" stroke="#4c6ef5"/>
+  <text x="368" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#3b5bdb">HBM</text>
+  <text x="368" y="161" text-anchor="middle" font-size="11" fill="#868e96" font-family="monospace">k/v_buffer[layer]</text>
+  <path d="M184 147 L304 147" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="244" y="138" text-anchor="middle" font-size="11" fill="#495057">1 次 launch</text>
+  <text x="244" y="166" text-anchor="middle" font-size="11" fill="#868e96">warp / item</text>
+  <text x="58" y="202" font-size="11.5" fill="#495057">每个 warp 搬一个 item，8 字节非临时 ld/st 直接读 Host</text>
+  <text x="58" y="221" font-size="11.5" fill="#495057">索引列表在 GPU 上，任意步长、任意离散都一次搞定</text>
+  <text x="58" y="246" font-size="11.5" font-weight="700" fill="#c92a2a">代价：占用 SM，与前向计算抢资源</text>
+  <text x="58" y="265" font-size="11" fill="#868e96" font-family="monospace">transfer_kv_per_layer_pf_lf / JIT hicache kernel</text>
+
+  <!-- direct panel -->
+  <rect x="470" y="78" width="410" height="200" rx="10" fill="#e6fcf5" stroke="#0ca678"/>
+  <rect x="470" y="78" width="410" height="26" rx="10" fill="#0ca678"/>
+  <text x="484" y="96" font-size="14" font-weight="700" fill="#ffffff">direct　搬运者 = Copy Engine</text>
+  <rect x="492" y="118" width="120" height="58" rx="8" fill="#ffffff" stroke="#0ca678"/>
+  <text x="552" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#0b7285">Pinned Host</text>
+  <text x="552" y="161" text-anchor="middle" font-size="11" fill="#868e96" font-family="monospace">连续段</text>
+  <rect x="738" y="118" width="120" height="58" rx="8" fill="#ffffff" stroke="#4c6ef5"/>
+  <text x="798" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#3b5bdb">HBM</text>
+  <text x="798" y="161" text-anchor="middle" font-size="11" fill="#868e96" font-family="monospace">连续段</text>
+  <path d="M614 132 L734 132" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M614 147 L734 147" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M614 162 L734 162" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="674" y="124" text-anchor="middle" font-size="11" fill="#495057">N 次 memcpy</text>
+  <text x="488" y="202" font-size="11.5" fill="#495057">CPU 拿到索引，把源、目标都连续的 token 合并成段，</text>
+  <text x="488" y="221" font-size="11.5" fill="#495057">每段一次 copy_（CUDA 12.8+ 可合成 cudaMemcpyBatchAsync）</text>
+  <text x="488" y="246" font-size="11.5" font-weight="700" fill="#c92a2a">代价：段越碎调用越多；索引须在 CPU</text>
+  <text x="488" y="265" font-size="11" fill="#868e96" font-family="monospace">transfer_kv_direct / *_direct_pf_lf</text>
+
+  <!-- compatibility matrix -->
+  <text x="40" y="310" font-size="14" font-weight="700" fill="#212529">布局 × 后端：哪些组合被实现（MHA host pool）</text>
+  <!-- header -->
+  <rect x="40" y="322" width="840" height="30" rx="6" fill="#f1f3f5"/>
+  <g font-size="12.5" font-weight="700" fill="#495057">
+    <text x="56" y="342">--hicache-mem-layout</text>
+    <text x="330" y="342" fill="#3b5bdb">kernel</text>
+    <text x="500" y="342" fill="#0b7285">direct</text>
+    <text x="670" y="342" fill="#5f3dc4">kernel_ascend</text>
+  </g>
+  <g font-size="12" fill="#495057">
+    <!-- row layer_first -->
+    <text x="56" y="376" font-family="monospace">layer_first</text>
+    <text x="330" y="376" fill="#0b7285">✓</text>
+    <text x="500" y="376" fill="#0b7285">✓ 层内整段</text>
+    <text x="670" y="376" fill="#adb5bd">—</text>
+    <path d="M40 388 L880 388" stroke="#e9ecef"/>
+    <!-- row page_first -->
+    <text x="56" y="410" font-family="monospace">page_first</text>
+    <text x="330" y="410" fill="#0b7285">✓ 默认组合</text>
+    <text x="500" y="410" fill="#e8590c">→ 自动改为 page_first_direct</text>
+    <text x="670" y="410" fill="#adb5bd">—</text>
+    <path d="M40 422 L880 422" stroke="#e9ecef"/>
+    <!-- row page_first_direct -->
+    <text x="56" y="444" font-family="monospace">page_first_direct</text>
+    <text x="330" y="444" fill="#e8590c">→ 自动改用 direct</text>
+    <text x="500" y="444" fill="#0b7285">✓ 每页一段</text>
+    <text x="670" y="444" fill="#0b7285">✓ 昇腾 MHA</text>
+    <path d="M40 456 L880 456" stroke="#e9ecef"/>
+    <!-- row page_head -->
+    <text x="56" y="478" font-family="monospace">page_head</text>
+    <text x="330" y="478" fill="#0b7285">✓</text>
+    <text x="500" y="478" fill="#c92a2a">✗ 未实现</text>
+    <text x="670" y="478" fill="#adb5bd">—</text>
+    <path d="M40 490 L880 490" stroke="#e9ecef"/>
+    <!-- row kv_split -->
+    <text x="56" y="512" font-family="monospace">page_first_kv_split</text>
+    <text x="330" y="512" fill="#adb5bd">— 仅 MLA host pool</text>
+    <text x="500" y="512" fill="#adb5bd">—</text>
+    <text x="670" y="512" fill="#0b7285">✓ 昇腾 MLA</text>
+  </g>
+
+  <!-- Note -->
+  <rect x="40" y="532" width="840" height="52" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="58" y="553" font-size="12" fill="#495057">自动修正在 ServerArgs._handle_hicache：先修布局↔后端冲突，再修存储↔布局（mooncake + layer_first → page_first 系）。</text>
+  <text x="58" y="572" font-size="12" fill="#495057">NPU 上开启 HiCache 会被强制设为 kernel_ascend，布局按 MLA / 非 MLA 选 page_first_kv_split / page_first_direct。</text>
+</svg>

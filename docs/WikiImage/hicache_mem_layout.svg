@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="920" height="560" rx="12" fill="#ffffff"/>
+  <text x="460" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">--hicache-mem-layout：Host Pool 里 KV 的摆放顺序</text>
+  <text x="460" y="58" text-anchor="middle" font-size="13" fill="#868e96">玩具例子：2 层 × 4 token，page_size = 2（只画 K；K、V 各一块 buffer，形状同构）。每格 = 一个 token 在一层的 K</text>
+
+  <!-- legend -->
+  <rect x="210" y="74" width="18" height="14" rx="3" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="234" y="86" font-size="12" fill="#495057">L2 → L1 按层加载：取第 0 层的全部 token</text>
+  <rect x="520" y="74" width="18" height="14" rx="3" fill="none" stroke="#f08c00" stroke-width="2.5"/>
+  <text x="544" y="86" font-size="12" fill="#495057">L2 ↔ L3 按页存取：取 page 0 的全部层</text>
+
+  <!-- column header for right side -->
+  <text x="700" y="118" font-size="12" font-weight="700" fill="#3b5bdb">按层加载</text>
+  <text x="790" y="118" font-size="12" font-weight="700" fill="#e8590c">按页存取</text>
+
+  <!-- ===== Row 1: layer_first ===== -->
+  <text x="40" y="146" font-size="14" font-weight="700" fill="#212529">layer_first</text>
+  <text x="40" y="166" font-size="10.5" fill="#868e96" font-family="monospace">[layer, token, head, dim]</text>
+  <!-- cells x=230 + i*54, w=50 -->
+  <rect x="230" y="134" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="284" y="134" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="338" y="134" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="392" y="134" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="446" y="134" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="500" y="134" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="554" y="134" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="608" y="134" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <g font-size="11.5" font-family="monospace" text-anchor="middle" fill="#343a40">
+    <text x="255" y="156">L0·t0</text><text x="309" y="156">L0·t1</text><text x="363" y="156">L0·t2</text><text x="417" y="156">L0·t3</text>
+    <text x="471" y="156">L1·t0</text><text x="525" y="156">L1·t1</text><text x="579" y="156">L1·t2</text><text x="633" y="156">L1·t3</text>
+  </g>
+  <!-- page 0 outline: cells 0-1 and 4-5 -->
+  <rect x="227" y="131" width="110" height="40" rx="7" fill="none" stroke="#f08c00" stroke-width="2.5"/>
+  <rect x="443" y="131" width="110" height="40" rx="7" fill="none" stroke="#f08c00" stroke-width="2.5"/>
+  <text x="700" y="148" font-size="12.5" font-weight="700" fill="#3b5bdb">1 段</text>
+  <text x="700" y="165" font-size="11" fill="#868e96">整层连续</text>
+  <text x="790" y="148" font-size="12.5" font-weight="700" fill="#c92a2a">layer_num 段</text>
+  <text x="790" y="165" font-size="11" fill="#868e96">每层一小块</text>
+  <text x="230" y="192" font-size="11.5" fill="#495057">与设备池同构 → kernel / direct 都行；但写 L3 要按层拆成很多小块，mooncake 不接受（自动改布局）</text>
+
+  <!-- ===== Row 2: page_first ===== -->
+  <text x="40" y="256" font-size="14" font-weight="700" fill="#212529">page_first <tspan font-size="11.5" font-weight="400" fill="#868e96">（默认）</tspan></text>
+  <text x="40" y="276" font-size="10.5" fill="#868e96" font-family="monospace">[token, layer, head, dim]</text>
+  <rect x="230" y="244" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="284" y="244" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="338" y="244" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="392" y="244" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="446" y="244" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="500" y="244" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="554" y="244" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="608" y="244" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <g font-size="11.5" font-family="monospace" text-anchor="middle" fill="#343a40">
+    <text x="255" y="266">t0·L0</text><text x="309" y="266">t0·L1</text><text x="363" y="266">t1·L0</text><text x="417" y="266">t1·L1</text>
+    <text x="471" y="266">t2·L0</text><text x="525" y="266">t2·L1</text><text x="579" y="266">t3·L0</text><text x="633" y="266">t3·L1</text>
+  </g>
+  <rect x="227" y="241" width="218" height="40" rx="7" fill="none" stroke="#f08c00" stroke-width="2.5"/>
+  <text x="700" y="258" font-size="12.5" font-weight="700" fill="#c92a2a">token 数 段</text>
+  <text x="700" y="275" font-size="11" fill="#868e96">跨步 gather</text>
+  <text x="790" y="258" font-size="12.5" font-weight="700" fill="#0b7285">1 段</text>
+  <text x="790" y="275" font-size="11" fill="#868e96">整页连续</text>
+  <text x="230" y="302" font-size="11.5" fill="#495057">L3 友好；按层加载碎到「一个 token 的一层」→ 只能交给 kernel（GPU 线程按任意步长 gather）</text>
+
+  <!-- ===== Row 3: page_first_direct ===== -->
+  <text x="40" y="366" font-size="14" font-weight="700" fill="#212529">page_first_direct</text>
+  <text x="40" y="386" font-size="10.5" fill="#868e96" font-family="monospace">[page, layer, page_size, …]</text>
+  <rect x="230" y="354" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="284" y="354" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="338" y="354" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="392" y="354" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="446" y="354" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="500" y="354" width="50" height="34" rx="5" fill="#edf2ff" stroke="#4c6ef5"/>
+  <rect x="554" y="354" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <rect x="608" y="354" width="50" height="34" rx="5" fill="#f1f3f5" stroke="#ced4da"/>
+  <g font-size="11.5" font-family="monospace" text-anchor="middle" fill="#343a40">
+    <text x="255" y="376">L0·t0</text><text x="309" y="376">L0·t1</text><text x="363" y="376">L1·t0</text><text x="417" y="376">L1·t1</text>
+    <text x="471" y="376">L0·t2</text><text x="525" y="376">L0·t3</text><text x="579" y="376">L1·t2</text><text x="633" y="376">L1·t3</text>
+  </g>
+  <rect x="227" y="351" width="218" height="40" rx="7" fill="none" stroke="#f08c00" stroke-width="2.5"/>
+  <path d="M449 344 L449 338 L655 338 L655 344" fill="none" stroke="#adb5bd" stroke-width="1.5"/>
+  <text x="552" y="333" text-anchor="middle" font-size="11" fill="#868e96">page 1</text>
+  <text x="700" y="368" font-size="12.5" font-weight="700" fill="#3b5bdb">页数 段</text>
+  <text x="700" y="385" font-size="11" fill="#868e96">每段 page_size</text>
+  <text x="790" y="368" font-size="12.5" font-weight="700" fill="#0b7285">1 段</text>
+  <text x="790" y="385" font-size="11" fill="#868e96">整页连续</text>
+  <text x="230" y="412" font-size="11.5" fill="#495057">页内再按层排：两边都是「页」粒度的连续块 → direct（Copy Engine memcpy）也能高效搬</text>
+
+  <!-- ===== Others ===== -->
+  <rect x="40" y="432" width="410" height="54" rx="8" fill="#f3f0ff" stroke="#7048e8"/>
+  <text x="56" y="453" font-size="12.5" font-weight="700" fill="#5f3dc4">page_head <tspan font-size="11" font-weight="400" fill="#868e96" font-family="monospace">[page, head, page_size, layer, dim]</tspan></text>
+  <text x="56" y="474" font-size="11.5" fill="#495057">每个 head 在页内连续，供异构 TP 按 head 切分共享 L3；仅 kernel</text>
+  <rect x="470" y="432" width="410" height="54" rx="8" fill="#f3f0ff" stroke="#7048e8"/>
+  <text x="486" y="453" font-size="12.5" font-weight="700" fill="#5f3dc4">page_first_kv_split</text>
+  <text x="486" y="474" font-size="11.5" fill="#495057">昇腾 MLA 专用：latent 与 rope 分两块 buffer；配 kernel_ascend</text>
+
+  <!-- Note -->
+  <rect x="40" y="500" width="840" height="46" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="58" y="520" font-size="12" fill="#495057">核心矛盾：L1 ↔ L2 按「层」搬（为了和逐层前向重叠），L2 ↔ L3 按「页」搬（L3 的 key 就是页哈希）。</text>
+  <text x="58" y="538" font-size="12" fill="#495057">布局决定哪一边连续；连续段越碎，越需要 GPU kernel 来搬，越完整，Copy Engine 越划算。</text>
+</svg>

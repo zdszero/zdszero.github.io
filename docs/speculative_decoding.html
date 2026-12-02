@@ -83,8 +83,82 @@
             已经写进了 KV，draft
             自己也有状态，要能低成本地对齐到「真正被接受的前缀」上。</li>
             </ul>
-            <p>SGLang 里的 NGRAM、STANDALONE、EAGLE / EAGLE3 /
-            NEXTN、FROZEN_KV_MTP、DFLASH、DSPARK，都是这两个问题的不同答案。</p>
+            <p>这一页是总览：统一的循环、四个设计轴、横向对比和 SGLang
+            的共享骨架。每个方案的 insight、draft
+            结构和论文细节在下面的系列文章里。</p>
+            <h3 id="发展脉络">发展脉络</h3>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th style="text-align: left;">篇</th>
+            <th style="text-align: left;">方案</th>
+            <th style="text-align: left;">解决的问题</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_origins.html">（一）起源</a></td>
+            <td style="text-align: left;">Blockwise、Speculative
+            Sampling、SpecInfer</td>
+            <td style="text-align: left;">猜 +
+            验的框架；拒绝采样保证无损；树形 verify</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_ngram.html">（二）n-gram</a></td>
+            <td style="text-align: left;">PLD、REST、Lookahead、SGLang
+            NGRAM</td>
+            <td style="text-align: left;">不要 draft
+            模型，从历史和语料里查</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_medusa_eagle.html">（三）Medusa 与
+            EAGLE</a></td>
+            <td style="text-align: left;">Medusa、EAGLE、EAGLE-2</td>
+            <td style="text-align: left;">draft 长在 target 的 hidden
+            上；动态树</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_mtp.html">（四）MTP</a></td>
+            <td style="text-align: left;">Meta MTP、DeepSeek-V3、Gemma 4
+            assistant</td>
+            <td style="text-align: left;">预训练时就带上 draft</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_eagle3.html">（五）EAGLE-3</a></td>
+            <td style="text-align: left;">EAGLE-3</td>
+            <td style="text-align: left;">去掉特征回归、多层融合，draft
+            能随数据变强</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_dflash.html">（六）DFlash</a></td>
+            <td style="text-align: left;">DFlash、DDTree、DFlare</td>
+            <td style="text-align: left;">块扩散一次前向出 k 个，KV
+            注入</td>
+            </tr>
+            <tr>
+            <td style="text-align: left;"><a
+            href="./spec_dspark.html">（七）DSpark</a></td>
+            <td style="text-align: left;">DSpark、PCTree</td>
+            <td style="text-align: left;">Markov
+            头补块内依赖；按置信度变长 verify</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>一条主线贯穿始终：draft 读到的 target
+            内部信息越来越多（token → 末层 hidden → 多层 hidden →
+            每层注入），draft 的生成方式从串行走向并行，verify
+            从固定长度走向按负载伸缩。</p>
             <h3 id="抽象draft-verify-commit">抽象：draft → verify →
             commit</h3>
             <figure>
@@ -124,7 +198,8 @@
             <code>--speculative-use-rejection-sampling</code>
             后改用经典的 draft/target
             概率比拒绝采样（<code>chain_speculative_sampling_triton</code>），这条路径要求
-            topk = 1。</li>
+            topk = 1。拒绝采样为什么无损，见 <a
+            href="./spec_origins.html">第一篇</a>。</li>
             </ul>
             <h4 id="收益怎么算">收益怎么算</h4>
             <p>衡量 draft 质量的核心指标是<strong>平均接受长度
@@ -198,10 +273,11 @@
             <li><strong>串行越准，并行越便宜</strong>：自回归 draft
             每个位置都看得到前一个猜的 token，越往后错得越慢；但 k 个
             token 就要 k 次前向，k 很难开大。并行块一次前向出整块，k
-            可以开到 7～16，代价是块内位置互相看不到彼此的取值。</li>
+            可以开到 7～16，代价是块内位置互相看不到彼此的取值。DSpark
+            的 Markov 头就是在这两端之间取了一个折中。</li>
             </ul>
-            <h3 id="串行-draft从-n-gram-到-mtp">串行 draft：从 n-gram 到
-            MTP</h3>
+            <h3 id="一个-decode-step-里在跑什么">一个 decode step
+            里在跑什么</h3>
             <figure>
             <img
             src="./WikiImage/speculative_decoding_timeline.svg"
@@ -209,285 +285,21 @@
             <figcaption aria-hidden="true">一个 decode step
             里各方案在跑什么</figcaption>
             </figure>
-            <h4 id="ngram不要模型查历史">NGRAM：不要模型，查历史</h4>
-            <p>最便宜的猜法是「这段话前面出现过的接续，后面多半还会出现」。代码补全、RAG
-            回答、改写这类任务里，输出大段复制输入，这个假设很准。</p>
-            <p>NGRAM 取每个请求最近 <code>max_trie_depth</code>（默认
-            18）个 token，到一棵 trie 里查后续，按 BFS
-            展开成一棵候选树，宽度在
-            <code>--speculative-ngram-min/max-bfs-breadth</code>（默认
-            1～10）之间，默认 12 个 draft token。verify
-            结束后，把这段窗口插回 trie。trie
-            是所有请求共享的，所以别的请求生成过的片段也能被命中。还可以预加载外部语料（JSONL，建成后缀自动机），运行时用
-            <code>POST /add_external_corpus</code> 追加。</p>
-            <p>它没有 draft 模型，也就没有 draft
-            KV（<code>has_draft_kv()</code> 为 False），树只存在于
-            verify 的 attention mask
-            里。代价是在开放式生成上几乎猜不中，而且不支持 DP
-            attention。</p>
-            <h4
-            id="standalone一个独立的小模型">STANDALONE：一个独立的小模型</h4>
-            <p>经典的投机解码：拿同系列的小模型（比如 1B 配 70B）当
-            draft，自己有 embedding、lm_head 和 KV，不读 target
-            的任何中间结果。词表必须和 target 一致。</p>
-            <p>它的问题是小模型只看得到 token，看不到
-            target「此刻在想什么」，准确率有限；而且小模型本身也有好几层，k
-            次串行前向不算便宜。在 SGLang 里它复用 EAGLE 的
-            worker（<code>StandaloneWorkerV2</code> 继承
-            <code>EAGLEWorkerV2</code>），只是关掉了 hidden
-            捕获，也不共享 lm_head。默认参数是 (steps 3, topk 1, draft
-            tokens 4)，不支持 DP attention。</p>
-            <h4 id="eagle让-draft-读-target-的-hidden">EAGLE：让 draft
-            读 target 的 hidden</h4>
-            <p>EAGLE 的关键观察是：target 最后一层的 hidden
-            已经编码了「下一个 token 是什么」的大部分信息，lm_head
-            只是把它投到词表上。如果 draft 拿到这个
-            hidden，只需要一层很薄的网络就能猜得很准。</p>
-            <p>draft 的输入是
-            <code>fc(cat(embed(token), target_hidden))</code>，后面接 1
-            层 decoder，再过 target 的 lm_head。embedding 和 lm_head
-            都直接借用 target
-            的（<code>set_embed_and_head</code>），draft
-            自己只有一层的权重。</p>
-            <p>串行的流程是这样的。第 1 个 draft token 来自上一轮 extend
-            已经算好的 top-k，之后每一步用上一步 draft 输出的 hidden 和
-            token 再跑一次，共 <code>num_steps − 1</code> 次 draft
-            前向。</p>
+            <p>把各方案放到同一条时间线上，差别集中在 verify
+            前后的两段：</p>
             <ul>
-            <li><strong>topk = 1 时是一条链</strong>：k = num_steps 个
-            token，verify 的长度是 num_steps + 1。</li>
-            <li><strong>topk &gt; 1
-            时是一棵树</strong>：每一步每个分支展开 topk
-            个，候选的累积分数相乘，从 topk² 个里留 topk
-            个；最后按分数选 <code>num_draft_tokens − 1</code>
-            个节点，加上 bonus
-            建成树（<code>build_tree_kernel_efficient</code>），用 tree
-            mask
-            一次验掉。树的好处是第一位猜错时还有兄弟节点兜底，代价是每次
-            draft 前向要跑 bs × topk 行，verify 也更宽。</li>
+            <li><strong>NGRAM</strong>：draft 是查
+            trie，没有前向；verify 后把窗口插回 trie。</li>
+            <li><strong>EAGLE / EAGLE3 / NEXTN</strong>：(steps − 1)
+            次串行 draft 前向，verify 后再跑一次 draft extend，把 draft
+            的 KV 和 hidden 对齐到被接受的前缀上。</li>
+            <li><strong>Multi-layer EAGLE</strong>：draft
+            阶段不做前向，extend 阶段每个 MTP 层各跑一次。</li>
+            <li><strong>FROZEN_KV_MTP</strong>：draft 不写 KV，verify
+            后只留一个种子 hidden，没有 extend。</li>
+            <li><strong>DFLASH / DSPARK</strong>：1 次块前向；verify
+            后只把被接受位置的 target hidden 投影写进 draft KV。</li>
             </ul>
-            <p><strong>verify 之后还要再跑一次 draft（draft
-            extend）</strong>。draft 前向时写下的 KV 和 hidden
-            沿着猜测的分支走，可能是错的。下一轮需要的是「在真正被接受的
-            token 上」的 draft KV 和 hidden，所以要用 verify 输出的
-            token 加 target 的 hidden，对每个请求
-            <code>num_draft_tokens</code> 个位置再做一次 draft
-            前向，取第 <code>accept_len − 1</code>
-            个位置的结果作为下一轮的起点。于是每个 decode step 是：</p>
-            <blockquote>
-            <p>1 次 target verify + (num_steps − 1) 次 draft decode + 1
-            次 draft extend</p>
-            </blockquote>
-            <h4 id="nextn-mtp模型自带的-draft">NEXTN / MTP：模型自带的
-            draft</h4>
-            <p>DeepSeek-V3、GLM-4.5、MiMo、Qwen3-Next
-            这类模型训练时就带了 MTP（multi-token
-            prediction）层：一个额外的 transformer 层，输入是
-            <code>eh_proj(cat(enorm(emb), hnorm(prev_hidden)))</code>，专门预测再往后一个
-            token。这和 EAGLE 的 draft 结构一模一样，只是和 target
-            一起训练，接受率通常更高。</p>
-            <p>所以在 SGLang 里 <strong>NEXTN 只是 EAGLE
-            的别名</strong>：<code>_resolve_speculative_algorithm_alias</code>
-            把 NEXTN 改写成 EAGLE，没有单独的枚举值。对
-            DeepSeek、GLM、Bailing 等架构，draft 路径自动设成 target
-            自己的 checkpoint；加载 draft 时
-            <code>model_config.py</code> 把架构名改写成
-            <code>DeepseekV3ForCausalLMNextN</code> 之类，只加载
-            <code>model.layers.{num_hidden_layers}</code>
-            这一层。DeepSeek 系默认用 (3, 1, 4)，也就是一条 3 个 token
-            的链。</p>
-            <h4 id="eagle3读多层-hidden">EAGLE3：读多层 hidden</h4>
-            <p>只看末层 hidden，draft
-            拿到的是「已经快决定好的」信息。EAGLE3 改成同时取 target
-            的低、中、高三层 hidden，默认是 <code>[2, L/2, L−3]</code>
-            层，拼起来过 <code>fc</code> 压回 hidden 宽度。EAGLE3
-            论文的出发点是：末层 hidden 被训练成只服务于「下一个
-            token」，中低层保留了更多关于后续内容的信息，draft
-            往后多猜几步时更不容易掉准。注意 <code>fc</code>
-            只作用在第一步：之后的 draft 步喂的是 draft 自己输出的
-            hidden，宽度已经对了。</p>
-            <p>EAGLE3 的 draft
-            通常还有一个<strong>更小的词表</strong>：<code>d2t</code>
-            映射把 draft 词表的下标翻译回 target 词表，lm_head
-            只覆盖高频 token，draft 的 lm_head 计算量随之下降。这也是
-            EAGLE3 默认不共享 target lm_head 的原因。</p>
-            <h4 id="multi-layer-eagle多个-mtp-层轮流上">Multi-layer
-            EAGLE：多个 MTP 层轮流上</h4>
-            <p>MiMoV2、Step3p5 这类模型带了多个 MTP 层，每一步 draft
-            用一个不同的 MTP 层（Step3p5 的第 i 步加载第
-            <code>num_hidden_layers + i</code> 层）。SGLang
-            对它们自动开启 <code>enable_multi_layer_eagle</code>，每个
-            MTP 层一个独立的 ModelRunner 和 KV。</p>
-            <p>和普通 EAGLE 的区别在于时间分配：draft
-            阶段<strong>不做前向</strong>，只整理上一轮 extend
-            已经算好的各步 top-k；extend 阶段则依次跑 num_steps 次，每个
-            MTP 层一次。要求 topk = 1，即
-            <code>num_draft_tokens = num_steps + 1</code>。</p>
-            <h4
-            id="frozen_kv_mtpdraft-不写自己的-kv">FROZEN_KV_MTP：draft
-            不写自己的 KV</h4>
-            <p>Gemma4 的 assistant draft 走另一条路：draft
-            的每一层直接<strong>只读</strong>复用 target 最后两层（一层
-            sliding、一层 full）的 KV，自己不分配 KV（draft pool
-            是一个只有 64 slot 的占位池），前向时也不写 KV。既然没有
-            draft KV 需要对齐，也就不需要 draft extend：verify
-            后只把最后一个被接受 token 的 target hidden
-            留下来，作为下一轮的种子。</p>
-            <p>用户写 <code>NEXTN</code> 或 <code>EAGLE</code> 时，只要
-            draft 是 Gemma4 assistant，就会自动升级成
-            FROZEN_KV_MTP。它复用 EAGLE 的 verify 路径，topk &gt; 1
-            时要求 triton attention 后端。</p>
-            <h3 id="并行块-draftdflash-与-dspark">并行块 draft：DFLASH
-            与 DSPARK</h3>
-            <p>串行 draft 的天花板很明显：k 每加 1，就多一次 draft
-            前向，而且越往后猜越不准，边际收益递减。所以 EAGLE
-            系通常只开 3～5 步。并行块的思路是把 k
-            个位置放进<strong>同一次</strong>前向，让 draft 开销和 k
-            基本无关，从而敢把 k 开大。</p>
-            <figure>
-            <img
-            src="./WikiImage/speculative_decoding_block_draft.svg"
-            alt="DFLASH 与 DSPARK：并行块 draft" />
-            <figcaption aria-hidden="true">DFLASH 与 DSPARK：并行块
-            draft</figcaption>
-            </figure>
-            <h4
-            id="dflash一次前向出一整块">DFLASH：一次前向出一整块</h4>
-            <p>DFLASH 的 draft
-            输入是一个块：<code>[bonus, MASK, MASK, …]</code>，共
-            block_size 个位置，MASK 默认是 <code>&lt;|MASK|&gt;</code>
-            token。draft 在这个块上跑一次前向，full attention 层用
-            <code>ENCODER_ONLY</code>（块内双向），sliding
-            层仍然是带窗口的因果注意力。第 1 位往后每个位置的 hidden 过
-            target 的 lm_head 取 argmax，就得到 block_size − 1 个 draft
-            token。</p>
-            <p>draft
-            需要的「上文」不是靠它自己一步步算出来的，而是<strong>从
-            target 注入</strong>的：</p>
-            <ul>
-            <li>target 若干层的 hidden 拼起来，过 <code>fc</code> 和
-            <code>hidden_norm</code> 投影；层数只有 1 时取中间层，否则在
-            [1, N−3] 上均匀取。</li>
-            <li>投影后的结果只做 K/V 投影、k_norm 和 RoPE，直接写进
-            draft KV（<code>kv_proj_only</code> →
-            <code>set_kv_buffer_prefix_valid</code>）。不跑
-            attention，也不跑 MLP。</li>
-            <li>prefill 时把整个 prompt 的 target hidden 写进去；decode
-            每步 verify 后，把被接受位置的 target hidden 按
-            <code>commit_lens</code> 写进去。</li>
-            </ul>
-            <p>所以 DFLASH <strong>没有 draft extend</strong>：verify
-            之后的维护只是一次「投影 + 写 KV」，比 EAGLE 的 extend
-            前向便宜得多。draft 模型自己也没有 embedding 和
-            lm_head，只有
-            <code>fc</code>、<code>hidden_norm</code>、<code>norm</code>
-            和几层 decoder。</p>
-            <p>参数上，DFLASH 强制
-            <code>num_steps = topk = 1</code>（这两个字段对它没有意义，但通用的显存计算会用到），block_size
-            等于 <code>num_draft_tokens</code>，不指定时从 draft
-            配置推断，默认 16。限制也比较多：只支持 CUDA，不支持 DP
-            attention，要求 PP = 1。</p>
-            <h4
-            id="dspark补回块内依赖按置信度验">DSPARK：补回块内依赖，按置信度验</h4>
-            <p>并行块的弱点在图里已经标出来了：块内各位置的 logits
-            来自同一次前向，第 3 位不知道第 2
-            位最后取了什么，越靠后越容易「各说各的」。DSPARK 在 DFLASH
-            上做了两处补充。</p>
-            <p><strong>① Markov 头：把「前一个
-            token」接回来</strong>。块前向得到每个位置的基础 logits ℓi
-            后，再按顺序采样：第 i 位的 logits 加上一个只依赖前一个
-            token 的偏置
-            <code>B(t_{i−1}) = W2 · W1[t_{i−1}]</code>，采样出 t_i，再用
-            t_i 算下一位的偏置（<code>run_markov_block</code>）。W1 是
-            embedding、W2 是线性层，中间是一个很小的
-            <code>markov_rank</code>，所以这 γ 步串行只是 γ
-            次低秩查表，不是模型前向，整个过程被折进 draft 的 CUDA
-            graph。除了 vanilla 之外还有 gated 和 rnn 两种变体，会额外看
-            hidden。代码注释里把它称为 semi-AR draft。</p>
-            <p><strong>② 置信度头 +
-            planner：每个请求验不一样长</strong>。到了大 batch，verify
-            多算的位置不再免费，给一个第 2 位就大概率出错的请求验满 γ+1
-            个位置纯属浪费。DSPARK 让 draft
-            再输出每个位置的置信度，累乘得到「这个位置还活着」的生存概率（用的是滞后
-            2 步的置信度，见
-            <code>SGLANG_DSPARK_CONFIDENCE_RELAY_LAG_STEPS</code>）。planner
-            把全 batch 的生存概率从大到小排开，选一个总预算 k*：</p>
-            <p><span class="math display">
-            k^* = \arg\max_k \Big(N + \sum_{j \le k} s_{(j)}\Big) \cdot
-            \text{SPS}(N + k)
-            </span></p>
-            <p>括号里是「这一步预计产出的 token 数」，SPS
-            是离线测出来的「batch 里 token 数 →
-            每秒步数」表（<code>--speculative-dspark-sps-table-path</code>），两者相乘就是预计吞吐。预算按生存概率分给各请求，每个请求的
-            verify 长度落在 [1, γ+1] 之间，至少验 anchor。</p>
-            <p>这里用到两张离线表：</p>
-            <ul>
-            <li><strong>SPS</strong>（steps per
-            second）：没有它时表是平的，「多验一个位置」永远不吃亏，预算退化成全部验证，调度收益为零。</li>
-            <li><strong>STS</strong>（sequential temperature
-            scaling）：对置信度做逐位置的温度校准，让生存概率更接近真实接受率。不校准也不影响正确性。</li>
-            </ul>
-            <p>变长 verify 由 <code>SGLANG_RAGGED_VERIFY_MODE</code>
-            控制：</p>
-            <table>
-            <colgroup>
-            <col style="width: 33%" />
-            <col style="width: 33%" />
-            <col style="width: 33%" />
-            </colgroup>
-            <thead>
-            <tr>
-            <th style="text-align: left;">模式</th>
-            <th style="text-align: left;">target 跑多少位置</th>
-            <th style="text-align: left;">效果</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr>
-            <td
-            style="text-align: left;"><code>static</code>（默认）</td>
-            <td style="text-align: left;">全部 γ+1</td>
-            <td style="text-align: left;">不裁剪；CUDA graph
-            形状固定</td>
-            </tr>
-            <tr>
-            <td style="text-align: left;"><code>cap-accept</code></td>
-            <td style="text-align: left;">全部 γ+1</td>
-            <td style="text-align: left;">接受长度截在计划值上，不省
-            verify 计算；这个模式下能精确统计「不截断时」的接受长度</td>
-            </tr>
-            <tr>
-            <td style="text-align: left;"><code>compact</code></td>
-            <td style="text-align: left;">各请求 verify 长度之和，补齐到
-            graph 档位</td>
-            <td style="text-align: left;">真正省掉 verify 的计算</td>
-            </tr>
-            </tbody>
-            </table>
-            <p>γ 依次取
-            <code>--speculative-dspark-block-size</code>、checkpoint
-            里的 block_size，都没有时默认
-            7，<code>num_draft_tokens = γ + 1</code>。draft 的 graph
-            宽度是 γ，因为 draft 块是
-            <code>[bonus, MASK × (γ−1)]</code>，而 verify 是 anchor + γ
-            个 draft。和 DFLASH 不同，DSPARK 支持 DP attention，PD
-            分离下也支持 PP，<a href="./kimi_k3_b200.html">Kimi K3
-            B200</a> 的部署就用了它。</p>
-            <h4 id="draft-kv-只按窗口分配">draft KV 只按窗口分配</h4>
-            <p>DFLASH 和 DSPARK 的 draft 通常是 sliding window
-            attention，任何时刻只读最近 window 个 token 的 KV。如果
-            draft KV 跟着 target 按上下文长度分配，长上下文下绝大部分
-            draft KV
-            永远读不到。<code>--speculative-draft-window-size</code>
-            打开后，<code>DraftWindowSlotMap</code>（<code>draft_swa_pool.py</code>）把
-            target 的 slot 映射到一个按
-            <code>请求数 × (window + page + γ)</code>
-            定大小的紧凑池，滑出窗口的 slot
-            立即回收；<code>draft_window.py</code> 给 draft
-            提供一个只含「最近 window 个已提交 slot + 当前块」的
-            <code>req_to_token</code> 视图。K3 上这一改动的显存账见 <a
-            href="./kimi_k3_b200.html">Kimi K3 B200 的 DSPARK SWA
-            池</a>。</p>
             <h3 id="横向对比">横向对比</h3>
             <table>
             <colgroup>
@@ -513,6 +325,24 @@
             </tr>
             </thead>
             <tbody>
+            <tr>
+            <td style="text-align: left;">详见</td>
+            <td style="text-align: left;"><a
+            href="./spec_ngram.md">二</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_origins.md">一</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_medusa_eagle.md">三</a>、<a
+            href="./spec_mtp.md">四</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_eagle3.md">五</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_mtp.md">四</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_dflash.md">六</a></td>
+            <td style="text-align: left;"><a
+            href="./spec_dspark.html">七</a></td>
+            </tr>
             <tr>
             <td style="text-align: left;">提议依据</td>
             <td style="text-align: left;">历史 n-gram</td>
@@ -598,7 +428,8 @@
             <td style="text-align: left;">仅 Gemma4</td>
             <td style="text-align: left;">仅 CUDA；无 DP attention；PP =
             1</td>
-            <td style="text-align: left;">需要专门训练的 draft</td>
+            <td style="text-align: left;">需要专门训练的 draft；仅
+            CUDA</td>
             </tr>
             </tbody>
             </table>
@@ -641,7 +472,7 @@
             <li><strong>插件</strong>：<code>SpeculativeAlgorithm.register(name, ...)</code>
             可以注册自定义算法，builtin 名字和 NEXTN 是保留字。</li>
             </ul>
-            <p>两个容易误解的工程细节：</p>
+            <p>三个容易误解的工程细节：</p>
             <ul>
             <li><strong>被拒绝的 KV 不是逐步释放的</strong>。EAGLE
             系每步为每个请求预留 <code>2 × alloc_len_per_decode</code>
@@ -662,34 +493,46 @@
             → {0}）。每个步数预先建好一套 attention backend 和 CUDA
             graph，运行时按 batch 切换。DP attention、multi-layer
             EAGLE、TBO 下不可用。</li>
+            <li><strong>draft KV 可以只按窗口分配</strong>。DFLASH 和
+            DSPARK 的 draft 通常是 sliding window
+            attention，任何时刻只读最近 window 个 token 的 KV。如果
+            draft KV 跟着 target 按上下文长度分配，长上下文下绝大部分
+            draft KV
+            永远读不到。<code>--speculative-draft-window-size</code>
+            打开后，<code>DraftWindowSlotMap</code>（<code>draft_swa_pool.py</code>）把
+            target 的 slot 映射到一个按
+            <code>请求数 × (window + page + γ)</code>
+            定大小的紧凑池，滑出窗口的 slot
+            立即回收；<code>draft_window.py</code> 给 draft
+            提供一个只含「最近 window 个已提交 slot + 当前块」的
+            <code>req_to_token</code> 视图。K3 上这一改动的显存账见 <a
+            href="./kimi_k3_b200.html">Kimi K3 B200 的 DSPARK SWA
+            池</a>。</li>
             </ul>
             <h3 id="小结">小结</h3>
             <p>投机解码利用的是 decode
             访存受限、多算几个位置几乎免费这个事实：便宜地猜 k 个
             token，target
             一次前向验掉，结果分布不变。各方案的差别都落在四个轴上：猜的依据、猜的方式、验的形状、猜完怎么续上
-            draft 状态。从 NGRAM 到 EAGLE / NEXTN 再到 EAGLE3，是让
-            draft 读到 target 越来越多的内部信息，准确率随之上升。DFLASH
-            把串行的 k 次前向压成 1 次，verify 后的维护也从一次 draft
-            前向降成投影写 KV，因此 k 能开到两位数。DSPARK 再用 Markov
-            头补回块内依赖，用置信度和 SPS 表让大 batch
-            时每个请求只验值得验的位置。</p>
+            draft 状态。沿着发展史看，从 Blockwise
+            和拒绝采样搭起框架，到 EAGLE、MTP、EAGLE-3 让 draft 读到
+            target 越来越多的内部信息，再到 DFlash 把串行 k 次前向压成 1
+            次、DSpark 补回块内依赖并让 verify
+            按负载伸缩，每一步都是在上一步留下的瓶颈上推进。</p>
           </main>
         <aside class="wiki-toc">
       <ul>
       <li><a href="#问题decode-一步只出一个-token"
       id="toc-问题decode-一步只出一个-token">问题：decode 一步只出一个
       token</a></li>
+      <li><a href="#发展脉络" id="toc-发展脉络">发展脉络</a></li>
       <li><a href="#抽象draft-verify-commit"
       id="toc-抽象draft-verify-commit">抽象：draft → verify →
       commit</a></li>
       <li><a href="#四个设计轴" id="toc-四个设计轴">四个设计轴</a></li>
-      <li><a href="#串行-draft从-n-gram-到-mtp"
-      id="toc-串行-draft从-n-gram-到-mtp">串行 draft：从 n-gram 到
-      MTP</a></li>
-      <li><a href="#并行块-draftdflash-与-dspark"
-      id="toc-并行块-draftdflash-与-dspark">并行块 draft：DFLASH 与
-      DSPARK</a></li>
+      <li><a href="#一个-decode-step-里在跑什么"
+      id="toc-一个-decode-step-里在跑什么">一个 decode step
+      里在跑什么</a></li>
       <li><a href="#横向对比" id="toc-横向对比">横向对比</a></li>
       <li><a href="#实现共享的骨架"
       id="toc-实现共享的骨架">实现：共享的骨架</a></li>
