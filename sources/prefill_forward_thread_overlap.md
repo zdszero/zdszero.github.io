@@ -2,7 +2,11 @@
 
 ### 优化结论与适用范围
 
+通用的跨 batch 流水线、在途状态和资源依赖设计见 [Zero-overhead Scheduler](./zero_overhead_scheduler.md)。本文聚焦 forward-thread 扩展的具体提交与执行顺序，而非把所有异步调度都等同于加线程。
+
 本文分析 commit `c833093f7c3797eab3f9e98f1a3187ccfb997f04`（`feat(prefill): thread-based forward overlap for disagg prefill (gated)`），以该提交时的代码为准。
+
+后续 `feda191` 版本中的 deferred chunk finalize、去重重指向后的映射 fence、producer event 捕获、continuous admission 和 metadata-ahead 等工程边界，已在 [Zero-overhead Scheduler](./zero_overhead_scheduler.md) 的 Forward-thread 扩展部分单独说明；不要将后续版本的保护机制倒推为初版提交已经具备。
 
 核心变化是把当前 batch 的 `run_batch(N)` 移到独立 worker 线程，让 scheduler 主线程提前接收请求、组建下一批 `N+1`。与此同时，上一批的 `process_batch_result(N-1)` 也可以与当前 forward 重叠。
 

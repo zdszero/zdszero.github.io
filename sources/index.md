@@ -34,6 +34,8 @@
         - [kimi k3 weight](./kimi_k3_weight.md)
     - [KV Cache](./kv_cache_size.md)
     - [Prefill ITPS Loss](./prefill_loss.md)
+        - [Prefill Batch Control](./prefill_batch_control_flow.md)
+        - [Zero-overhead Scheduler](./zero_overhead_scheduler.md)
     - [Math Ops](./math_ops.md)
         - [Norm](./normalization.md)
     - [MLP](./mlp.md)

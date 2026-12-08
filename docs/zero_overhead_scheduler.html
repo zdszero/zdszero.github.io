@@ -1,0 +1,780 @@
+<!doctype html>
+<html >
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta http-equiv="Content-Style-Type" content="text/css" />
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/template.css" />
+
+  <script src="https://code.jquery.com/jquery-2.2.1.min.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.cookie.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.hoverIntent.minified.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.dcjqaccordion.2.7.min.js"></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/jquery.sticky-kit.js "></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/sticky_menu.js"></script>
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/blue.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/graphite.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/grey.css"/>
+
+  <meta name="generator" content="pandoc" />
+      <title>
+    Zero-overhead Scheduler：把 CPU 管理移出 GPU 关键路径
+  </title>
+    <link rel="stylesheet" href="./WikiTheme/theme/bootstrap.css"  />
+        <style type="text/css">
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+      <!-- wiki three-column layout styles/behavior, kept external so the ~5KB
+       block isn't duplicated into every generated page -->
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/wiki-layout.css" />
+  <script defer src="./WikiTheme/wiki-layout.js"></script>
+</head>
+
+<body>
+    <div class="navbar navbar-static-top">
+    <div class="navbar-inner">
+      <div class="container">
+        <span class="doc-title">Zero-overhead Scheduler：把 CPU 管理移出
+GPU 关键路径</span>
+        <ul class="nav pull-right doc-info">
+          <p class="navbar-text">
+                                                      </p>
+                  </ul>
+      </div>
+    </div>
+  </div>
+    <div class="wiki-layout">
+    <nav class="wiki-sidebar" id="wiki-sidebar" hidden></nav>
+    <main class="wiki-main">
+            <h3
+            id="问题算得快不代表下一批接得上">问题：算得快，不代表下一批接得上</h3>
+            <p>推理服务不是把模型反复调用就结束了。每批计算前，要接收请求、选择请求、分配
+            KV
+            页、组织输入；计算后，要读取采样结果、判断请求是否结束、更新缓存、发送响应并回收资源。GPU
+            做模型计算，CPU 做这些管理工作。</p>
+            <p>朴素流程是：<strong>准备本批 → 计算和采样 → 等结果 →
+            处理结果 →
+            准备下一批</strong>。其中很多工作并不依赖下一批计算，却被排在两次计算之间。即使
+            GPU kernel 很快、显存带宽很高，GPU 也可能在等 CPU
+            把下一批准备好。</p>
+            <p>高命中率 Prefill 会放大这类问题。假设每批最多计算 64K
+            个新 token：无命中时，一个 64K 请求就能填满；约 90%
+            命中时，可以装入约十个请求，每个只计算约 6K 新 token。新
+            token 的总量接近，但 CPU
+            要处理的请求数、完整上下文、缓存映射和资源生命周期更多。<strong>命中省掉的是历史
+            token 的重复计算，不是所有请求管理工作。</strong>
+            这不意味着命中一定更慢，而是剩下的管理成本更值得关注。</p>
+            <p>Zero-overhead scheduler 要解决的不是“让 CPU
+            不再调度”，而是：</p>
+            <blockquote>
+            <p><strong>把不必挡住下一批计算的 CPU 工作提前或延后，让 GPU
+            尽量不因管理工作断粮。</strong></p>
+            </blockquote>
+            <h3
+            id="核心抽象把一次迭代拆成可流水的阶段">核心抽象：把一次迭代拆成可流水的阶段</h3>
+            <p>先区分四件事：</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>阶段</th>
+            <th>做什么</th>
+            <th>真正依赖什么</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>Schedule</td>
+            <td>选择请求、做资源预留、准备下一批</td>
+            <td>调度账本和可用资源；部分信息可以提前记账</td>
+            </tr>
+            <tr>
+            <td>Forward</td>
+            <td>读取输入和 KV，计算模型输出</td>
+            <td>本批输入与缓存准备就绪</td>
+            </tr>
+            <tr>
+            <td>Sample</td>
+            <td>从模型输出选择新 token</td>
+            <td>本批 forward
+            输出；约束采样还可能依赖更新后的请求状态</td>
+            </tr>
+            <tr>
+            <td>Post-process</td>
+            <td>处理结果、更新状态、发响应、回收资源</td>
+            <td>对应批次的结果已经可供 CPU 读取</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>关键观察是：<strong>处理第 N 批结果，不一定要先于第 N+1
+            批 forward。</strong> 对不依赖该结果的准备工作，也不必等第 N
+            批结果被 CPU 消费后才开始。</p>
+            <p>把阶段拆开后，可以采用下面的调度顺序：</p>
+            <pre class="text"><code>提交第 N 批计算和采样
+    → 准备第 N+1 批
+    → 提交第 N+1 批 forward
+    → 等待并处理第 N 批结果
+    → 提交第 N+1 批 sample</code></pre>
+            <p>这里的“提交”不是“执行完成”。设备工作入队后，GPU
+            可以继续执行，CPU
+            则进入其他阶段。<strong>不是并行跑两个任意的模型调用，而是让不同
+            batch 的不同阶段重叠。</strong> 下一批 sample 放在上一批
+            post-process
+            之后，也为需要更新采样状态的路径保留了排序边界。</p>
+            <figure>
+            <img
+            src="./WikiImage/zero_overhead_scheduler_pipeline.svg"
+            alt="同步执行与跨 batch 流水线：让上一批后处理藏在下一批 forward 中" />
+            <figcaption aria-hidden="true">同步执行与跨 batch
+            流水线：让上一批后处理藏在下一批 forward 中</figcaption>
+            </figure>
+            <p>同步没有凭空消失：CPU 读取第 N
+            批结果之前，仍要等它的采样和结果拷贝完成。改变的是等待的位置——先把第
+            N+1 批 forward 提交，再等待旧结果。此时 GPU
+            有机会继续计算，而不是陪 CPU 一起等待。</p>
+            <p>“Zero
+            overhead”描述的是<strong>稳态下调度开销尽量不暴露在设备关键路径上</strong>，不是
+            CPU 耗时为零，也不是完全没有
+            event、同步或资源预留。第一批需要启动流水线，最后一批需要排空；负载不足、准备太慢或依赖太强时，仍会出现空档。</p>
+            <h3
+            id="为什么可以提前调度分开已提交已完成已确认">为什么可以提前调度：分开已提交、已完成、已确认</h3>
+            <p>如果 CPU
+            必须知道每一次计算的最终结果才能做下一步决定，就无法提前调度。需要先把“进度”拆成不同事实：</p>
+            <ul>
+            <li><strong>已提交</strong>：工作已经入队，相关资源已预留；不代表
+            KV 内容已经可读。</li>
+            <li><strong>设备已完成</strong>：由 stream/event
+            确认，数据可以交给满足依赖的设备消费者。</li>
+            <li><strong>CPU
+            已确认</strong>：结果已被主机消费，请求状态、输出和回收账本已更新。</li>
+            </ul>
+            <p>例如，一个请求已确认完成前 8K token，又提交了 8K 的
+            Prefill chunk。调度器可以知道后续 chunk 的逻辑起点是
+            16K，并提前预留后续资源；但不能因此宣称
+            <code>[8K, 16K)</code> 的 KV
+            已经写好，更不能在设备完成前把这些页回收给别的请求。</p>
+            <p><strong>调度账本可以领先，数据依赖不能越过。</strong>
+            这就是异步调度的核心契约。</p>
+            <figure>
+            <img
+            src="./WikiImage/zero_overhead_scheduler_ownership.svg"
+            alt="在途 batch 的三个时刻与资源生命周期" />
+            <figcaption aria-hidden="true">在途 batch
+            的三个时刻与资源生命周期</figcaption>
+            </figure>
+            <p>把契约落实到工程中，至少要回答三个问题。</p>
+            <h4 id="下一步输入尚未回-cpu怎么办">下一步输入尚未回
+            CPU，怎么办？</h4>
+            <p>Decode 的下一步输入是上一批采样出的 token。若坚持“采样 →
+            D2H → CPU 再构造输入 → H2D”，就把 CPU 硬塞回关键路径。</p>
+            <p>更合适的抽象是<strong>设备上的结果接力</strong>：调度器先提交请求身份和输入位置，设备端在依赖满足后直接读取上一批采样结果。CPU
+            可以晚一轮消费结果，而下一次 forward 不必等待 token
+            绕一趟主机。</p>
+            <p>Prefill 续块的输入通常来自原始 prompt，但同样需要把在途
+            chunk 计入调度进度和 KV 预留；最后一个 Prefill chunk 接到
+            Decode 时，仍然需要设备 token 接力。Speculative Decoding
+            更复杂：实际接受长度可能尚未回
+            CPU，需要专门的设备修正与保守预算，不能直接套用普通 Decode
+            的长度推进规则。</p>
+            <h4
+            id="下一批会修改共享对象怎么办">下一批会修改共享对象，怎么办？</h4>
+            <p>下一轮调度可能过滤请求、改变长度、重绑定输入
+            tensor，而上一批执行器仍在读取旧状态。因此每次提交都需要一个<strong>本批拥有的执行视图</strong>：请求顺序、长度、输入映射及结果归属不能随着下一次
+            admission 任意变化。</p>
+            <p>这不要求深拷贝所有数据。可以保留真实请求身份，隔离容易变化的
+            batch 字段，持有输入 tensor
+            的引用，并通过版本或签名验证它们属于哪一批。真正要保证的是“旧消费者看到旧视图”，而不是复制整份
+            KV。</p>
+            <h4
+            id="提交返回后资源能否立刻释放">提交返回后，资源能否立刻释放？</h4>
+            <p>不能。至少要区分：</p>
+            <ul>
+            <li>GPU 是否还在读写某个 buffer 或 KV 页；</li>
+            <li>CPU 是否还需要旧 batch 的
+            metadata、采样结果和请求归属；</li>
+            <li>缓存写回或 PD 传输是否仍借用这些页。</li>
+            </ul>
+            <p>释放应受<strong>最后一次使用的完成条件</strong>约束，而不是受某个
+            Python
+            函数返回约束。共享映射需要“旧读取完成后才能覆盖”的读后写屏障；跨
+            stream
+            的新消费者也必须等待对应生产者。Abort、flush、请求结束和离线
+            drain 都需要处理在途批次，避免泄漏或提前复用。</p>
+            <h3 id="三层-overlap不一定要从加线程开始">三层
+            overlap：不一定要从加线程开始</h3>
+            <p>相同目标可以有不同实现强度，不能把所有“异步调度”都等同于独立线程。</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>层次</th>
+            <th>解决什么</th>
+            <th>仍可能暴露的开销</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>CUDA 异步 + 延后一批结果处理</td>
+            <td>下一批先入队，旧批后处理与 GPU 执行重叠</td>
+            <td>同一 CPU 线程必须先走完当前 forward 的提交路径</td>
+            </tr>
+            <tr>
+            <td>Forward worker + admit-ahead</td>
+            <td>当前 forward
+            主机调用尚未返回时，主线程也能准备下一批</td>
+            <td>Python GIL 竞争、封批边界、共享映射依赖</td>
+            </tr>
+            <tr>
+            <td>输入 / metadata / 缓存流水线</td>
+            <td>进一步提前 H2D、位置与页表准备、缓存加载和索引构造</td>
+            <td>I/O 延迟、资源竞争、不能提前的状态依赖</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>第一层已经是 zero-overhead scheduling
+            的基本思想，不需要额外线程。若模型执行由 CUDA graph
+            快速提交，CPU 很快就有时间调度；若 eager forward 长时间逐层
+            launch，主线程一直被 forward
+            主机路径占住，第二层才更有价值。</p>
+            <p>第三层是配套优化，不是前两层自动带来的效果。例如缓存加载与
+            forward 时间上重叠，仍可能竞争 SM、HBM 或互连；提前准备
+            metadata 也必须隔离正在使用的 backend
+            状态。<strong>时间线重叠不等于资源开销免费。</strong></p>
+            <p>Continuous admission
+            又是另一个维度：下一批不立即封住，而是在当前计算期间继续接纳新到或刚
+            READY
+            的请求。它改善填充率和额外等待一轮的问题，但必须在确定边界封批，不能一边执行本批一边无限修改本批输入。</p>
+            <h3
+            id="forward-thread-扩展让下一批准备与本批主机调用并发">Forward-thread
+            扩展：让下一批准备与本批主机调用并发</h3>
+            <p>普通 overlap 有一个容易忽略的限制：GPU
+            工作可以异步执行，但 scheduler 仍要在主线程上走完当前
+            <code>run_batch()</code> 的主机路径。Eager forward 包含逐层
+            dispatch、tensor 操作和 kernel launch；若它持续很久，CPU
+            很晚才有机会准备下一批。</p>
+            <p>Forward-thread
+            扩展改变的是<strong>主机侧的执行所有权</strong>：一个 worker
+            专门执行本批 forward，scheduler 主线程同时管理请求和下一批
+            admission。它不是让两个 forward 任意并发，也不是把整个
+            scheduler 搬到线程池。</p>
+            <p><strong>版本边界：</strong> aiak_sglang 的
+            <code>c833093f7c3797eab3f9e98f1a3187ccfb997f04</code> 引入
+            gated forward-thread/AHEAD，初版提交分析见 <a
+            href="./prefill_forward_thread_overlap.html">Prefill batch
+            overlap</a>。下文的 deferred finalize、producer
+            fence、metadata-ahead 等细节以
+            <code>feda19101120c4254af624c86874130237f4c048</code>
+            的代码为准；基础 forward-thread 和 continuous admission
+            在它的父版本里已经存在，不能把全部能力算成这一次提交新增。</p>
+            <h4 id="一条-worker两个有界队列并行的是调度与提交">一条
+            worker、两个有界队列：并行的是调度与提交</h4>
+            <p><code>python/sglang/srt/disaggregation/prefill.py</code>
+            的 <code>_ensure_prefill_fwd_thread()</code> 懒创建一个名为
+            <code>prefill_fwd</code> 的 daemon 线程，以及容量均为 1
+            的输入、输出队列。</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>执行者</th>
+            <th>主要负责</th>
+            <th>不应随意交给它的工作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>Scheduler 主线程</td>
+            <td>请求队列、admission、allocator/tree
+            管理、真实请求状态、KV sender 调用、延迟采样</td>
+            <td>不能提前释放在途 forward 使用的页</td>
+            </tr>
+            <tr>
+            <td>Forward worker</td>
+            <td>本批 <code>run_batch()</code>、forward/backend
+            使用、设备工作提交、完成事件和结果快照</td>
+            <td>不能同时修改调度树、live batch 或在同一 sender 上乱序发
+            KV</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>这里的“worker”仍是同一进程内的线程，不是独立 GPU
+            进程。模型 forward 会写 KV
+            内容；代码所依赖的只读假设是它不随意修改
+            <strong>allocator/tree 的管理状态和请求到 token
+            的映射</strong>，不是说 forward 不写显存。移植到新 backend
+            时必须重新审查这个假设。</p>
+            <p><code>_fwd_submit()</code>
+            不等待该批计算结果；但底层使用普通
+            <code>Queue.put()</code>，队列满时仍会阻塞，并非无条件的非阻塞
+            API。循环先 collect 上一批主机调用，再 submit
+            下一批，只有一个 worker 执行
+            forward；容量限制提供背压，不是无限提交的任务池。</p>
+            <p>只开启线程、不开启 AHEAD 时，主线程 submit 后立即
+            collect，<strong>没有新增的 admission
+            并发</strong>。这个模式的价值是验证 off-thread
+            执行正确，并作为性能对照。AHEAD 才让主线程利用 worker
+            执行期间准备下一批。</p>
+            <h4
+            id="ahead-的关键顺序prepare-collect-sample-submit-process">AHEAD
+            的关键顺序：prepare → collect → sample → submit →
+            process</h4>
+            <p>稳定运行时，在 worker 执行第 N 批主机调用期间，scheduler
+            先处理第 N−1 批结果，接收请求、组第 N+1 批。之后才 collect
+            第 N 批，做必要的采样和串行收尾，再 submit 第 N+1 批；第 N
+            批结果处理则放到新 forward 已提交之后。</p>
+            <figure>
+            <img
+            src="./WikiImage/zero_overhead_scheduler_forward_thread.svg"
+            alt="Forward worker 与 scheduler 的并发、交接及串行安全边界" />
+            <figcaption aria-hidden="true">Forward worker 与 scheduler
+            的并发、交接及串行安全边界</figcaption>
+            </figure>
+            <p>第 N+1 批的准备可以概括为：</p>
+            <pre class="text"><code>worker 执行 N 时：组 N+1，记录不能立即执行的 finalize / release
+    → 可用时提前构造 N+1 metadata
+    → collect N 的主机调用结果
+    → 在 worker 空闲时 launch 延迟 sample(N)
+    → 执行会改写下一批所读映射的串行 finalize
+    → snapshot / submit N+1
+    → 执行已证明安全的 finalize，并 process(N)</code></pre>
+            <p><strong>Collect 不等于 GPU 完成。</strong> Worker 在
+            <code>run_batch()</code> 返回后安排事件与 WAR 屏障，生成
+            <code>batch.copy()</code>，把
+            <code>(result, batch_copy, error)</code>
+            放入输出队列；<code>_fwd_collect()</code>
+            取得这些对象并传播错误。它不无条件等待整个 GPU forward
+            完成。结果 D2H、KV 写就绪以及后续读取各有自己的
+            event，消费者仍需按用途等待。</p>
+            <p>因此，“先 collect 再释放”本身还不够：必须依靠 worker
+            在返回前建立的设备依赖，以及结果处理、缓存和传输路径自己的完成条件。</p>
+            <h4
+            id="提交视图要隔离但真实请求不能深拷贝">提交视图要隔离，但真实请求不能深拷贝</h4>
+            <p><code>_snapshot_batch_for_forward()</code>
+            的策略是“足够独立的执行视图”，而不是复制所有对象：</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>对象或信息</th>
+            <th>处理方式</th>
+            <th>要防止的错误</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td><code>ScheduleBatch</code></td>
+            <td>浅拷贝，保留旧字段引用</td>
+            <td>下一轮 filter / 字段重绑定污染旧批</td>
+            </tr>
+            <tr>
+            <td><code>sampling_info</code></td>
+            <td><code>copy_for_forward()</code></td>
+            <td>filter 原地修改采样状态，worker 读到变化后的对象</td>
+            </tr>
+            <tr>
+            <td><code>spec_info</code></td>
+            <td>存在时浅拷贝</td>
+            <td>隔离对象字段变化；不意味着内部 tensor 可任意改写</td>
+            </tr>
+            <tr>
+            <td>列表中的 <code>Req</code></td>
+            <td>保留真实请求对象身份</td>
+            <td>结果处理递减计数、推进生命周期必须落到真实请求</td>
+            </tr>
+            <tr>
+            <td>每请求 extend 长度</td>
+            <td>submit 前按需捕获</td>
+            <td>logprob / hidden-state 处理误读下一轮的
+            <code>extend_range</code></td>
+            </tr>
+            <tr>
+            <td>执行后的 batch</td>
+            <td>worker 在返回前再 <code>batch.copy()</code></td>
+            <td>结果处理拿到本次执行的状态，而不是下一轮 live batch</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>最典型的陷阱是深拷贝 chunked request：admission
+            在真实请求上增加
+            <code>inflight_middle_chunks</code>，process
+            却在临时副本上递减。真实计数永远不归零，请求就可能一直被认为是
+            middle chunk，req_to_token 槽位和 KV 无法释放。</p>
+            <p>反过来，保留真实请求身份不等于允许 worker
+            随时读它的可变字段。<code>_snapshot_extend_input_lens()</code>
+            在提交前捕获必要的长度；后续 finalize 即使临时调整真实请求的
+            range，也不能改变 worker
+            本批需要的参数。<code>copy_for_forward()</code>
+            还支持重复调用，因为提交隔离后，<code>run_batch()</code>
+            内部仍可能再次隔离采样视图。</p>
+            <h4
+            id="sampling-留在串行交接点worker-空闲不代表-gpu-空闲">Sampling
+            留在串行交接点：worker 空闲不代表 GPU 空闲</h4>
+            <p><code>launch_batch_sample_if_needed()</code> 仅在有
+            <code>delay_sample_func</code> 时真正工作。它使用
+            <code>forward_stream</code> 和 <code>future_map</code>，与
+            worker 的 forward 路径共享这些结构，所以顺序必须是：</p>
+            <pre class="text"><code>collect N → launch 延迟 sample(N) → submit N+1</code></pre>
+            <p>这里限制的是两个主机执行者不能同时操作共享状态，并不是要求
+            sample 前 GPU 必须整体 idle。采样仍通过 stream
+            依赖排队，结果 D2H 在独立 copy stream
+            上等待采样后执行，可以与后续 forward 重叠。</p>
+            <p>该版本还会在延迟采样提交后清掉 closure 和不再需要的
+            logits 引用，否则结构化输出的 mask、logits 等大 tensor
+            可能被旧结果队列继续持有。<strong>线程隔离正确，并不自动保证
+            tensor 生命周期短。</strong></p>
+            <h4 id="war-屏障后来的管理写入必须等旧读取">WAR
+            屏障：后来的管理写入必须等旧读取</h4>
+            <p>主线程在 <code>schedule_stream</code>
+            上准备输入和映射，worker 在 <code>forward_stream</code>
+            上执行 forward。需要两种方向的依赖：</p>
+            <ul>
+            <li><strong>本批准备 → 本批 forward</strong>：forward 等待
+            schedule stream，保证输入和映射已准备好。</li>
+            <li><strong>旧批共享读取 → 后续映射覆盖 /
+            复用</strong>：schedule stream 等待旧 forward
+            的共享读取完成，避免新写入覆盖仍在使用的数据。</li>
+            </ul>
+            <p>第二种是
+            WAR（write-after-read）屏障。<code>scheduler.py</code> 的
+            <code>_apply_war_barrier()</code> 优先等待
+            <code>shared_read_done_event</code>；没有细粒度事件或强制
+            coarse 模式时，退回等待当时已提交的 forward stream
+            工作。它使用设备依赖，不等于 CPU 调用
+            <code>cudaDeviceSynchronize()</code>。</p>
+            <p>Worker
+            必须在把结果交回主线程<strong>之前</strong>建立这条屏障。否则主线程收到“forward
+            返回”就开始复用页，而 GPU 可能仍在读取旧映射。还要确认
+            schedule stream 没有与 forward stream 混成同一实际
+            stream，否则大量本可并发的准备工作会被串行化。</p>
+            <h4
+            id="chunk-finalize-不能全部隐藏去重可能把下一批脚下的页换掉">Chunk
+            finalize 不能全部隐藏：去重可能把下一批脚下的页换掉</h4>
+            <p>这是 <code>feda191</code> 版本最值得注意的边界。提前
+            admission 时，上一批 worker 可能还在 launch，WAR
+            尚未建立；原本在调度开头执行的 chunk finalize 包含 SWA
+            staging、tree insert、写回与释放，不能照旧马上执行。</p>
+            <p><code>process_prefill_chunk()</code> 先把旧请求和旧
+            <code>chunk_range</code> 记入 deferred
+            list，从请求自己的行构造下一块需要的 prefix 视图。Collect
+            后，<code>_run_serial_deferred_finalize()</code>
+            再分类处理：</p>
+            <table>
+            <colgroup>
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            <col style="width: 33%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>旧 chunk 的收尾</th>
+            <th>放在哪里</th>
+            <th>原因</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>Tree insert 可能去重、释放重复 KV 并重指向
+            <code>req_to_token</code> 行</td>
+            <td><strong>submit 下一批之前</strong></td>
+            <td>下一批会读这行，不能提交后再换页</td>
+            </tr>
+            <tr>
+            <td>已证明不会改写这行或释放下一批读到的页</td>
+            <td>可在 submit 后执行</td>
+            <td>才能与下一批 forward 重叠</td>
+            </tr>
+            <tr>
+            <td>Chunk abort 的 KV release</td>
+            <td>defer 到 collect 后的串行区</td>
+            <td>避免 admission 把仍在使用的页分给别的请求</td>
+            </tr>
+            </tbody>
+            </table>
+            <p><code>_chunk_finalize_keeps_row()</code>
+            采用保守判断，例如在 unified radix tree
+            中检查是否有超过已保护前缀的 insert
+            overlap；不能证明安全就串行。Bigram/session
+            等未镜像的语义也不直接走乐观路径。<strong>不是“所有
+            checkpoint
+            都免费隐藏”，而是“只隐藏证明不会破坏下一批读集的收尾”。</strong></p>
+            <p>发生去重重指向后，还要重新记录
+            <code>prep_done_event</code>，让页索引 gather / KV send
+            等待新的映射，而不是读刚被释放的旧页。只保护 KV
+            内容生产完成、不保护最新地址映射完成，也会出错。</p>
+            <p>延迟 finalize 还有一个进度细节：此时 live
+            <code>req.extend_range</code>
+            已经走到下一块。<code>_finalize_prefill_chunk()</code>
+            临时恢复到捕获的旧 range，完成旧块 staging/cache 操作，再在
+            <code>finally</code> 中恢复 live
+            range，避免把下一块当作已完成内容写回。</p>
+            <h4
+            id="kv-sender-留在主线程producer-fence-要截在正确位置">KV
+            sender 留在主线程，producer fence 要截在正确位置</h4>
+            <p>若 worker 中的 <code>run_batch()</code> 发送 cached
+            prefix，而主线程同时为同一个 continuing request 发送上一个
+            chunk，就会并发操作同一 sender 的范围游标和发送状态。</p>
+            <p>所以线程循环将 sender 的主机调用留给 scheduler，向 worker
+            传 <code>early_send_prefix=False</code>。初版通常在 submit
+            前 early-send；<code>feda191</code> 的特定 workspace/CP1
+            路径则先捕获 prefix 的 producer event，submit 新 forward
+            后再发送。</p>
+            <p>后一种顺序的关键不是“发得更晚”，而是 <strong>producer
+            fence 在 submit 之前捕获</strong>。若等新 forward
+            入队后才记录，旧 prefix 的发送可能被迫等待整个新
+            forward，白白丢失传输重叠。页映射的 ready 与 KV 内容的 ready
+            也必须分开，不能拿一个索引快照完成事件充当 KV
+            写完的证明。</p>
+            <h4
+            id="continuous-admission主机结果轮询也要跨-rank-一致">Continuous
+            admission：主机结果轮询也要跨 rank 一致</h4>
+            <p>AHEAD 很早封住下一批时，稍后才 READY
+            的请求可能再等一轮。Continuous 循环让下一批保持开放，在当前
+            worker 执行期间推进 intake、bootstrap 和
+            load-back；容量用尽时通常提前封批，以便封批和 metadata
+            准备仍能与旧 forward 重叠。</p>
+            <p><code>prefill_continuous.py</code> 的
+            <code>ContinuousPrefillController</code> 由 leader 决定
+            forward 是否返回，并通过 attention CPU groups
+            同步决策。这里轮询的是 worker 输出队列，不是直接宣称 GPU
+            已完成。其他 rank 不能各按自己的 future
+            完成时间跳出，否则控制面 collective 顺序可能不一致。</p>
+            <p>轮询取走的结果会 stash，后续 collect
+            复用，避免结果丢失或重复消费。开放 admission 的请求 ID
+            也被显式保留，让 Abort/flush
+            能看见它们。<code>SGLANG_PREFILL_SERVICE_CLOSED_ADMISSION</code>
+            可以在 batch
+            已满时继续服务入口，但会牺牲一部分提前封批/准备的窗口；该版本限定
+            PP1、attention TP1/CP1。</p>
+            <h4
+            id="metadata-ahead提早建私有视图不覆盖正在跑的-backend">Metadata-ahead：提早建私有视图，不覆盖正在跑的
+            backend</h4>
+            <p><code>feda191</code> 在 collect 旧 forward 前调用
+            <code>_prepare_prefill_metadata_ahead()</code>，由
+            <code>python/sglang/srt/model_executor/prefill_metadata.py</code>
+            的独立 stream 准备下一批 positions、输入和 attention
+            metadata。</p>
+            <p>这里有三道保护：</p>
+            <ol type="1">
+            <li>在独立 backend 视图上构建，不直接覆盖正在被 worker
+            使用的 <code>forward_metadata</code>；克隆共享索引，保留本批
+            owners 和签名。</li>
+            <li>提前捕获 schedule producer
+            event，准备流在第一次读取共享索引前等待它；消费方再等 bundle
+            的 ready
+            event。不能随意扩大等待范围，把后来的工作也并入本批准备依赖。</li>
+            <li>安装时验证 batch/backend 身份、长度与输入归属；bundle
+            一直保留到<strong>消费它的 forward GPU
+            completion</strong>，不是 ready 或 worker
+            主机返回就释放。</li>
+            </ol>
+            <p>该分支明确限定 <strong>DeepSeek V4 backend、attention
+            TP1/CP1、chunk cache</strong>，并对
+            replay、特殊输入等路径回退。GLM DSA CP8 不直接适用；通用
+            forward-thread 的入口和 V4 专用 metadata
+            快路是两层不同限制。</p>
+            <h4
+            id="线程环境异常和最终排空也属于设计">线程环境、异常和最终排空也属于设计</h4>
+            <p>新线程不会自动继承主线程的所有执行环境。Worker 显式绑定
+            GPU，并使用 <code>@torch.no_grad()</code>；可选
+            inference-mode 也在 worker 内进入。梯度模式是
+            thread-local，不能因为 scheduler 在 no-grad 下就认为 worker
+            也是。启动还预热 paged allocator kernel，但这不保证新模型或
+            CP8 特殊分配路径都已完成首次编译。</p>
+            <p>Worker 把执行异常放进输出队列，collect 在 scheduler
+            上重新抛出。移植时还应覆盖线程启动失败、队列背压、暂停和退出：<strong>daemon
+            与 <code>None</code> 哨兵只是线程机制，不是完整的 graceful
+            drain 协议。</strong> 不能以“没有下一批”为由丢掉旧批
+            result、在途 PD send 或缓存写回；队列空、worker 返回、GPU
+            完成与请求可释放是四件不同的事。</p>
+            <p>Python 线程也不保证两段 Python
+            逻辑同时使用两个核心。Queue 等待和部分 native 调用会释放
+            GIL，纯 Python admission 与 launch 包装仍可能争抢
+            GIL。应测整批周期、CPU 调用栈和 GPU idle，而不是只看多了一条
+            worker 线程。</p>
+            <h4
+            id="开启与移植检查先证明边界再比较吞吐">开启与移植检查：先证明边界，再比较吞吐</h4>
+            <div class="sourceCode" id="cb4"><pre
+            class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 要求 disagg PREFILL、PP=1，并保持 overlap scheduler 开启</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">SGLANG_ENABLE_PREFILL_FWD_THREAD</span><span class="op">=</span>1</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">SGLANG_PREFILL_FWD_THREAD_AHEAD</span><span class="op">=</span>1</span></code></pre></div>
+            <p>两个开关默认关闭。只开前者是 off-thread 验证模式；开启
+            AHEAD 才新增 admission 并发。保留
+            <code>--disable-overlap-schedule</code>
+            会落到普通循环，这两个变量不会改变入口。</p>
+            <p>移植到 GLM DSA CP8 等新路径时，至少检查：</p>
+            <ul>
+            <li>Forward/backend 是否修改了 scheduler
+            所假设只读的管理状态；临时全局 context、KV 分片
+            plan、layer-transfer counter 是否跨线程共享。</li>
+            <li>Schedule/forward/gather/load/copy 各流的读写集和 event
+            是否完整，去重重指向和页回收是否有保护。</li>
+            <li>Snapshot 是否覆盖所有原地变化的字段；logprob、hidden
+            states、grammar、chunk 续块和 Abort 是否仍正确。</li>
+            <li>Attention/EP collective 与控制面 collective 是否分离，各
+            rank 的 admission 和停止决策是否一致。</li>
+            <li>不要直接启用限定 TP1/CP1 的
+            closed-admission、forward-time transfer polling 或 V4
+            metadata 快路。</li>
+            <li>Trace 的 launch 已移到 worker：GPU kernel 仍应按
+            correlation 归属；CPU scheduler phase 和 HiCache load
+            可能在另一线程，不能再按“同一线程上的前一个
+            load”机械配对。</li>
+            </ul>
+            <p>A/B 建议分为旧普通
+            overlap、thread-only、thread+AHEAD，再单独加模型允许的
+            metadata/cache 快路。负载、命中率、chunk
+            和并行配置保持一致，同时验证资源不泄漏和输出正确，才能把线程收益与其他融合、缓存及组批策略的收益分开。</p>
+            <h3
+            id="怎样判断是否真的实现了零暴露开销">怎样判断是否真的实现了“零暴露开销”</h3>
+            <p>首先区分两个量：</p>
+            <ul>
+            <li><strong>Forward gap</strong>：上一批 forward
+            最后一个设备操作结束，到下一批第一个设备操作开始。里面可能有缓存读写或其他
+            GPU 工作。</li>
+            <li><strong>全 GPU idle</strong>：所有 stream 都没有
+            kernel、copy
+            等工作。它更直接反映设备没有被喂到工作，但仍需检查 CPU
+            提交时间和设备依赖才能归因。</li>
+            </ul>
+            <p>CPU phase 很长不自动等于 GPU 很空闲；CPU 等待也可能已被
+            GPU 计算隐藏。反过来，某个 gap 结束时的 launch
+            调用栈，只表示“下一项工作从哪里提交”，不能把整段空档全部记在那个函数头上。</p>
+            <p>可用一个理想化模型理解收益：每批设备工作为
+            <code>G</code>，原本暴露的 CPU 工作为
+            <code>C</code>，串行周期约为
+            <code>G + C</code>；若所有相关依赖都能跨批流水，资源供给充足，且
+            <code>C</code> 已包含对应主机工作，稳态周期才可能接近
+            <code>max(G, C)</code>。真实系统还包含不可重叠的边界、通信、I/O
+            和不同批次的抖动，不能把这个理想式当作收益保证。</p>
+            <p>验证时应在相同负载、命中率、chunk
+            和并行配置下，同时观察：</p>
+            <ol type="1">
+            <li>有效 token 吞吐、TTFT/TBT，而非仅 CPU 函数耗时。</li>
+            <li>全 stream 的 GPU idle、CPU launch 时刻和跨批重叠。</li>
+            <li>batch 填充、在途请求数和资源预留是否改变。</li>
+            <li>KV 页是否泄漏，Abort/flush/drain
+            是否正确，输出是否符合精度要求。</li>
+            </ol>
+            <p>若等待实际来自历史 KV AllGather、indexer 工作量或缓存
+            I/O，调度流水线不会删除这些工作。它能做的是让已有工作更早准备、更好衔接，并减少原本可避免的设备空档。</p>
+            <h3 id="小结">小结</h3>
+            <p>Zero-overhead scheduler
+            的核心不是“多一个线程”，而是<strong>把提交、设备完成与 CPU
+            确认拆开，用在途账本、设备结果接力和受完成条件约束的资源生命周期，允许不同
+            batch 的阶段形成流水线</strong>。先提交下一批
+            forward，再消费上一批结果，是最基本的执行顺序；forward
+            worker、continuous admission、metadata
+            与缓存准备流水线是在不同瓶颈下的进一步实现。衡量它是否成功，要看
+            CPU 管理开销是否真正退出 GPU
+            关键路径，同时保留正确的数据依赖和回收边界。</p>
+            <p>相关概念：<a href="./batch_design.md">Batch</a>、<a
+            href="./chunked_prefill.md">Chunked Prefill</a>、<a
+            href="./hicache.md">HiCache</a>、<a
+            href="./torch_cuda_execution.md">CUDA Execution</a>、<a
+            href="./cuda_stream.html">CUDA Stream</a>。</p>
+          </main>
+        <aside class="wiki-toc">
+      <ul>
+      <li><a href="#问题算得快不代表下一批接得上"
+      id="toc-问题算得快不代表下一批接得上">问题：算得快，不代表下一批接得上</a></li>
+      <li><a href="#核心抽象把一次迭代拆成可流水的阶段"
+      id="toc-核心抽象把一次迭代拆成可流水的阶段">核心抽象：把一次迭代拆成可流水的阶段</a></li>
+      <li><a href="#为什么可以提前调度分开已提交已完成已确认"
+      id="toc-为什么可以提前调度分开已提交已完成已确认">为什么可以提前调度：分开已提交、已完成、已确认</a></li>
+      <li><a href="#三层-overlap不一定要从加线程开始"
+      id="toc-三层-overlap不一定要从加线程开始">三层
+      overlap：不一定要从加线程开始</a></li>
+      <li><a href="#forward-thread-扩展让下一批准备与本批主机调用并发"
+      id="toc-forward-thread-扩展让下一批准备与本批主机调用并发">Forward-thread
+      扩展：让下一批准备与本批主机调用并发</a></li>
+      <li><a href="#怎样判断是否真的实现了零暴露开销"
+      id="toc-怎样判断是否真的实现了零暴露开销">怎样判断是否真的实现了“零暴露开销”</a></li>
+      <li><a href="#小结" id="toc-小结">小结</a></li>
+      </ul>
+    </aside>
+      </div>
+</body>
+
+</html>

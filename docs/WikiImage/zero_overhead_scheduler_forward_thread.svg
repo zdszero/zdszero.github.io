@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 670" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="670" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">Forward-thread / AHEAD：并发准备，串行交接</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">两列表示主机执行者；worker 返回不等于 GPU 完成，设备依赖仍由 stream / event 保证</text>
+  <text x="285" y="91" text-anchor="middle" font-size="14" font-weight="700" fill="#0b7285">Scheduler 主线程</text>
+  <text x="735" y="91" text-anchor="middle" font-size="14" font-weight="700" fill="#3b5bdb">唯一的 forward worker</text>
+  <path d="M18 117 V575" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="40" y="112" width="490" height="60" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="60" y="137" font-size="14" font-weight="700" fill="#0b7285">接收请求 / 组 batch N+1</text>
+  <text x="60" y="157" font-size="12" fill="#495057">记录旧 chunk finalize / abort release，暂不执行危险操作</text>
+  <rect x="40" y="190" width="490" height="52" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="60" y="213" font-size="14" font-weight="700" fill="#0b7285">可选：提前构造 metadata(N+1)</text>
+  <text x="60" y="232" font-size="12" fill="#495057">独立视图与准备流；V4 快路有模型 / TP / CP 限制</text>
+  <rect x="600" y="112" width="270" height="130" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="735" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#3b5bdb">执行 run_batch(N)</text>
+  <text x="735" y="180" text-anchor="middle" font-size="12" fill="#495057">逐层提交 CUDA 工作</text>
+  <text x="735" y="207" text-anchor="middle" font-size="12" fill="#495057">返回前安排 WAR 屏障 / 结果快照</text>
+  <rect x="40" y="263" width="490" height="53" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="60" y="286" font-size="14" font-weight="700" fill="#e8590c">collect(N) → 按需 launch 延迟 sample(N)</text>
+  <text x="60" y="306" font-size="12" fill="#495057">采样共享 forward stream / future map，worker 此时必须空闲</text>
+  <rect x="600" y="263" width="270" height="109" rx="9" fill="#f8f9fa" stroke="#adb5bd"/>
+  <text x="735" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#495057">主机 worker 空闲</text>
+  <text x="735" y="319" text-anchor="middle" font-size="12" fill="#868e96">GPU 不必整体空闲</text>
+  <text x="735" y="346" text-anchor="middle" font-size="12" fill="#868e96">已提交的设备工作可继续执行</text>
+  <path d="M596 282 H536" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="40" y="332" width="490" height="40" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="60" y="358" font-size="13" font-weight="700" fill="#e8590c">串行边界：可能去重重指向的 finalize / 延迟 release</text>
+  <rect x="40" y="395" width="490" height="58" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="60" y="419" font-size="14" font-weight="700" fill="#0b7285">snapshot(N+1) → submit(N+1)</text>
+  <text x="60" y="440" font-size="12" fill="#495057">隔离 batch 字段；保留真实 Req；KV sender 的主机调用不下放</text>
+  <path d="M534 420 H594" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="600" y="395" width="270" height="173" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="735" y="439" text-anchor="middle" font-size="14" font-weight="700" fill="#3b5bdb">执行 run_batch(N+1)</text>
+  <text x="735" y="474" text-anchor="middle" font-size="12" fill="#495057">同一 worker，顺序执行 forward</text>
+  <text x="735" y="509" text-anchor="middle" font-size="12" fill="#495057">重叠的是管理与 forward 主机路径</text>
+  <rect x="40" y="477" width="490" height="91" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="60" y="504" font-size="14" font-weight="700" fill="#0b7285">已证明安全的 finalize → process(N)</text>
+  <text x="60" y="529" font-size="12" fill="#495057">旧结果后处理与新 forward 重叠；继续推进 KV inflight</text>
+  <text x="60" y="551" font-size="12" fill="#495057">下一轮再组 N+2，重复这套交接</text>
+  <rect x="30" y="597" width="840" height="49" rx="9" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="48" y="618" font-size="12" fill="#495057">安全前提：只有不会改写下一批读集的收尾才能放到 submit 之后；CPU 并发不允许越过设备读写依赖。</text>
+  <text x="48" y="637" font-size="12" fill="#495057">队列容量均为 1，提供背压；不代表可无限提交，也不保证所有调度成本都被隐藏。</text>
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#868e96"/></marker></defs>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 605" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="605" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">Batch 交接：先管请求与地址，再让 KV 内容流动</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">以普通 PD Prefill 循环为参照；设备工作可异步执行，图示不是耗时比例</text>
+  <text x="300" y="89" text-anchor="middle" font-size="14" font-weight="700" fill="#495057">CPU 控制流程：run_batch(N) 返回之后</text>
+  <text x="755" y="89" text-anchor="middle" font-size="14" font-weight="700" fill="#495057">设备数据通路</text>
+  <rect x="35" y="105" width="540" height="57" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="55" y="130" font-size="14" font-weight="700" fill="#0b7285">① 消费 N 的结果 / checkpoint / 发送与备份准备</text>
+  <text x="55" y="151" font-size="12" fill="#495057">结果就绪后更新请求；把已计算内容交给缓存与传输</text>
+  <rect x="650" y="105" width="220" height="57" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="760" y="130" text-anchor="middle" font-size="13" fill="#0b7285">旧批 KV 写回 / 发送</text>
+  <text x="760" y="150" text-anchor="middle" font-size="11" fill="#495057">提交不等于传输完成</text>
+  <path d="M579 133 H644" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="181" width="540" height="49" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="55" y="204" font-size="14" font-weight="700" fill="#0b7285">② 轮询 inflight：完成的请求才进入 release</text>
+  <text x="55" y="222" font-size="12" fill="#495057">保留缓存、解除保护、归还请求行；未完成的继续等待</text>
+  <rect x="35" y="249" width="540" height="49" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="55" y="272" font-size="14" font-weight="700" fill="#3b5bdb">③ 接收 / 解码 / CPU 广播完整请求</text>
+  <text x="55" y="290" font-size="12" fill="#495057">让参与同一批计算的 ranks 获得一致的请求描述</text>
+  <text x="760" y="272" text-anchor="middle" font-size="12" fill="#868e96">这里传请求元数据</text><text x="760" y="293" text-anchor="middle" font-size="12" fill="#868e96">不是 GPU KV payload</text>
+  <rect x="35" y="317" width="540" height="49" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="55" y="340" font-size="14" font-weight="700" fill="#e8590c">④ Bootstrap / 准入 / prefix 匹配 / 恢复目标页分配</text>
+  <text x="55" y="358" font-size="12" fill="#495057">Host 命中仍需要 HBM 目的地；容量不够不能无条件提交</text>
+  <rect x="35" y="385" width="540" height="49" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="55" y="408" font-size="14" font-weight="700" fill="#e8590c">⑤ 合并地址清单 / owner-local 筛选 / 提交逐层 load</text>
+  <text x="55" y="426" font-size="12" fill="#495057">主机处理索引与事件；设备执行真正的内容搬运</text>
+  <rect x="650" y="385" width="220" height="49" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="760" y="407" text-anchor="middle" font-size="13" fill="#0b7285">Host → 本卡分片 KV</text>
+  <text x="760" y="426" text-anchor="middle" font-size="11" fill="#495057">每层各有 ready event</text>
+  <path d="M579 409 H644" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="453" width="540" height="61" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="55" y="478" font-size="14" font-weight="700" fill="#3b5bdb">⑥ 绑定 consumer / 准备新 token 映射 → run_batch(N+1)</text>
+  <text x="55" y="500" font-size="12" fill="#495057">当前层等待当前层 KV；不必 CPU 等全部加载结束</text>
+  <rect x="650" y="453" width="220" height="61" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="760" y="478" text-anchor="middle" font-size="13" fill="#3b5bdb">历史 gather → Attention</text>
+  <text x="760" y="500" text-anchor="middle" font-size="11" fill="#495057">CP8：按层满足读取依赖</text>
+  <path d="M305 164 V177" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M305 232 V245" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M305 300 V313" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M305 368 V381" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M305 436 V449" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M760 436 V449" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="30" y="545" width="840" height="40" rx="9" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="48" y="570" font-size="12" fill="#495057">Overlap 改变这些职责落在时间线上的位置，不会删除职责；地址 ready、内容 ready、可释放要分别判断。</text>
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#868e96"/></marker></defs>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="560" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">KV index 是搬运地址，不是 token ID 或 KV 内容</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">简化例：2 个 rank、每页 2 个 token；H 与 D 地址不同，但对应页的 owner 相位一致</text>
+  <rect x="35" y="91" width="370" height="88" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="55" y="116" font-size="14" font-weight="700" fill="#3b5bdb">请求 A 的恢复清单</text>
+  <text x="55" y="141" font-size="13" font-family="monospace" fill="#495057">H = [0, 1, 2, 3]</text>
+  <text x="55" y="163" font-size="13" font-family="monospace" fill="#495057">D = [8, 9, 10, 11]</text>
+  <rect x="495" y="91" width="370" height="88" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="515" y="116" font-size="14" font-weight="700" fill="#3b5bdb">请求 B 的恢复清单</text>
+  <text x="515" y="141" font-size="13" font-family="monospace" fill="#495057">H = [4, 5, 6, 7]</text>
+  <text x="515" y="163" font-size="13" font-family="monospace" fill="#495057">D = [12, 13, 14, 15]</text>
+  <path d="M220 181 V203 M680 181 V203" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="209" width="830" height="104" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="55" y="233" font-size="14" font-weight="700" fill="#e8590c">① 按相同请求顺序合并 H / D；保持每一项源和目标的配对</text>
+  <text x="55" y="260" font-size="13" font-family="monospace" fill="#495057">H     = [0, 1 | 2, 3 | 4, 5 | 6, 7]</text>
+  <text x="55" y="283" font-size="13" font-family="monospace" fill="#495057">D     = [8, 9 |10,11 |12,13 |14,15]</text>
+  <text x="540" y="260" font-size="12" fill="#495057">Owner：0 0 | 1 1 | 0 0 | 1 1</text>
+  <text x="540" y="285" font-size="12" fill="#868e96">rank 0 只选第 0、1、4、5 项</text>
+  <path d="M240 315 V337" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="343" width="370" height="120" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="55" y="369" font-size="14" font-weight="700" fill="#e8590c">② 筛出 rank 0 对应的逻辑地址</text>
+  <text x="55" y="397" font-size="13" font-family="monospace" fill="#495057">H = [0, 1, 4, 5]</text>
+  <text x="55" y="420" font-size="13" font-family="monospace" fill="#495057">D = [8, 9, 12, 13]</text>
+  <text x="55" y="448" font-size="12" fill="#495057">同一组 positions 同时作用于两边</text>
+  <path d="M409 404 H489" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="495" y="343" width="370" height="120" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="515" y="369" font-size="14" font-weight="700" fill="#0b7285">③ 压紧成本卡物理地址</text>
+  <text x="515" y="397" font-size="13" font-family="monospace" fill="#495057">Hlocal = [0, 1, 2, 3]</text>
+  <text x="515" y="420" font-size="13" font-family="monospace" fill="#495057">Dlocal = [4, 5, 6, 7]</text>
+  <text x="515" y="448" font-size="12" fill="#495057">真正搬运：HostPool[0] → DevicePool[4]</text>
+  <rect x="30" y="494" width="840" height="45" rx="9" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="48" y="513" font-size="12" fill="#495057">到这里主要处理的是地址清单；随后才按 layer / pool / layout 读取 Host KV payload，写入对应 Device slot。</text>
+  <text x="48" y="531" font-size="12" fill="#495057">不能独立排序 H 和 D；不能用 token ID 判断 owner；统计本地 token 数也不等于搬运一份新的 KV。</text>
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#868e96"/></marker></defs>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 510" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="510" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">Checkpoint 与 release：移交缓存，不是清空全部 KV</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">简化例，page size=1；并发计算后已有相同前缀，仅在允许去重且依赖受保护时采用已有地址</text>
+  <rect x="35" y="92" width="370" height="104" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="55" y="118" font-size="14" font-weight="700" fill="#0b7285">树里已有可复用前缀</text>
+  <text x="55" y="147" font-size="13" font-family="monospace" fill="#495057">Key: A B C D</text>
+  <text x="55" y="173" font-size="13" font-family="monospace" fill="#495057">KV slots: [20, 21, 22, 23]</text>
+  <rect x="495" y="92" width="370" height="104" rx="9" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="515" y="118" font-size="14" font-weight="700" fill="#3b5bdb">请求自己算出一份内容</text>
+  <text x="515" y="147" font-size="13" font-family="monospace" fill="#495057">Key: A B C D E</text>
+  <text x="515" y="173" font-size="13" font-family="monospace" fill="#495057">KV slots: [70, 71, 72, 73, 90]</text>
+  <path d="M220 198 V220 M680 198 V220" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="226" width="830" height="92" rx="9" fill="#fff9db" stroke="#f08c00"/>
+  <text x="55" y="252" font-size="14" font-weight="700" fill="#e8590c">Checkpoint：按前缀内容匹配 / 插入，登记内容归属与请求映射</text>
+  <text x="55" y="279" font-size="12" fill="#495057">复用树中的 A B C D，新增 E 的 slot 90；请求映射改为 [20, 21, 22, 23, 90]</text>
+  <text x="55" y="301" font-size="12" fill="#495057">重复的 [70, 71, 72, 73] 进入安全释放；新映射与内容使用必须受读写依赖保护</text>
+  <path d="M220 320 V342 M680 320 V342" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="35" y="348" width="370" height="96" rx="9" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="55" y="374" font-size="14" font-weight="700" fill="#0b7285">缓存可以继续保留</text>
+  <text x="55" y="400" font-size="12" fill="#495057">A B C D E → [20, 21, 22, 23, 90]</text>
+  <text x="55" y="424" font-size="12" fill="#495057">后续请求复用；容量策略可在安全时驱逐</text>
+  <rect x="495" y="348" width="370" height="96" rx="9" fill="#f8f9fa" stroke="#adb5bd"/>
+  <text x="515" y="374" font-size="14" font-weight="700" fill="#495057">请求结束后的 release</text>
+  <text x="515" y="400" font-size="12" fill="#495057">解除使用保护，归还请求行与其他私有资源</text>
+  <text x="515" y="424" font-size="12" fill="#495057">仍被传输 / GPU 使用的资源不能提前复用</text>
+  <rect x="30" y="464" width="840" height="28" rx="8" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="450" y="483" text-anchor="middle" font-size="12" fill="#495057">树结构、地址映射和使用权是控制状态；Host 备份是另一条内容搬运通路，checkpoint 返回不等于备份已完成。</text>
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#868e96"/></marker></defs>
+</svg>

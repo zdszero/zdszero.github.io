@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 510" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="510" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">跨 batch 流水线：把后处理放到下一批计算期间</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">示意顺序与重叠关系，不按实际耗时比例绘制；设备工作仍按依赖执行</text>
+  <text x="30" y="94" font-size="14" font-weight="700" fill="#495057">同步：等旧结果、处理旧结果，再准备下一批</text>
+  <text x="30" y="151" font-size="13" fill="#495057">CPU</text><text x="30" y="214" font-size="13" fill="#495057">GPU</text>
+  <path d="M130 166 H865 M130 229 H865" stroke="#e9ecef" fill="none"/>
+  <rect x="150" y="128" width="80" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="190" y="151" text-anchor="middle" font-size="12" fill="#e8590c">提交 N</text>
+  <text x="326" y="151" text-anchor="middle" font-size="12" fill="#868e96">等待本批结果</text>
+  <rect x="430" y="128" width="95" height="36" rx="8" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="477" y="151" text-anchor="middle" font-size="12" fill="#0b7285">后处理 N</text>
+  <rect x="525" y="128" width="95" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="572" y="151" text-anchor="middle" font-size="12" fill="#e8590c">调度 N+1</text>
+  <rect x="620" y="128" width="115" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="677" y="151" text-anchor="middle" font-size="12" fill="#e8590c">提交 N+1</text>
+  <rect x="150" y="190" width="220" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="260" y="214" text-anchor="middle" font-size="13" fill="#3b5bdb">Forward N</text>
+  <rect x="370" y="190" width="60" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="400" y="214" text-anchor="middle" font-size="11" fill="#3b5bdb">Sample N</text>
+  <rect x="430" y="190" width="190" height="38" rx="8" fill="#fff5f5" stroke="#fa5252" stroke-dasharray="5 3"/>
+  <text x="525" y="214" text-anchor="middle" font-size="13" fill="#c92a2a">GPU 等 CPU 喂下一批</text>
+  <rect x="620" y="190" width="240" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="740" y="214" text-anchor="middle" font-size="13" fill="#3b5bdb">Forward N+1</text>
+  <text x="30" y="287" font-size="14" font-weight="700" fill="#495057">流水：提前调度，先提交新 forward，再消费旧结果</text>
+  <text x="30" y="344" font-size="13" fill="#495057">CPU</text><text x="30" y="407" font-size="13" fill="#495057">GPU</text>
+  <path d="M130 359 H865 M130 422 H865" stroke="#e9ecef" fill="none"/>
+  <rect x="150" y="321" width="80" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="190" y="344" text-anchor="middle" font-size="12" fill="#e8590c">提交 N</text>
+  <rect x="255" y="321" width="145" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="327" y="344" text-anchor="middle" font-size="12" fill="#e8590c">调度 N+1 / 提交</text>
+  <rect x="430" y="321" width="180" height="36" rx="8" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="520" y="344" text-anchor="middle" font-size="12" fill="#0b7285">等待旧结果 / 后处理 N</text>
+  <rect x="730" y="321" width="130" height="36" rx="8" fill="#fff9db" stroke="#f08c00"/>
+  <text x="795" y="344" text-anchor="middle" font-size="12" fill="#e8590c">提交采样 N+1</text>
+  <rect x="150" y="383" width="220" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="260" y="407" text-anchor="middle" font-size="13" fill="#3b5bdb">Forward N</text>
+  <rect x="370" y="383" width="60" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="400" y="407" text-anchor="middle" font-size="11" fill="#3b5bdb">Sample N</text>
+  <rect x="430" y="383" width="300" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="580" y="407" text-anchor="middle" font-size="13" fill="#3b5bdb">Forward N+1：覆盖旧批 CPU 后处理</text>
+  <rect x="730" y="383" width="130" height="38" rx="8" fill="#edf2ff" stroke="#4c6ef5"/>
+  <text x="795" y="407" text-anchor="middle" font-size="12" fill="#3b5bdb">Sample N+1</text>
+  <rect x="30" y="455" width="840" height="35" rx="9" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="450" y="477" text-anchor="middle" font-size="12" fill="#495057">关键不是删除同步，而是把“等待并处理旧结果”放到 GPU 已有下一批可算的位置。</text>
+</svg>

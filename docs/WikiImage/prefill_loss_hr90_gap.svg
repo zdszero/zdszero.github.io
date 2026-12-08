@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 405" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="405" rx="12" fill="#ffffff"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">90% 命中：forward 间隙不是全在搬 KV</text>
+  <text x="450" y="56" text-anchor="middle" font-size="13" fill="#868e96">GLM CP8 / 64K chunk / page_first kernel；按所有 GPU stream 的活动区间并集拆分 gap</text>
+  <rect x="200" y="78" width="14" height="14" rx="3" fill="#e6fcf5" stroke="#0ca678"/>
+  <text x="224" y="90" font-size="12" fill="#0b7285">GPU 有工作：含缓存加载 / 写回</text>
+  <rect x="490" y="78" width="14" height="14" rx="3" fill="#fff5f5" stroke="#fa5252"/>
+  <text x="514" y="90" font-size="12" fill="#c92a2a">全 GPU idle：没有 kernel 或 copy</text>
+  <path d="M200 110 V270 M380 110 V270 M560 110 V270 M740 110 V270" fill="none" stroke="#e9ecef" stroke-dasharray="4 4"/>
+  <text x="30" y="148" font-size="14" font-weight="700" fill="#495057">无命中</text>
+  <text x="30" y="171" font-size="12" fill="#868e96">两个 gap 平均</text>
+  <rect x="200" y="125" width="33.88" height="35" fill="#e6fcf5" stroke="#0ca678"/>
+  <rect x="233.88" y="125" width="63.68" height="35" fill="#fff5f5" stroke="#fa5252"/>
+  <text x="310" y="147" font-size="13" font-weight="700" fill="#495057">27.10 ms</text>
+  <text x="200" y="181" font-size="12" fill="#495057">busy 9.41 ms + idle 17.69 ms</text>
+  <text x="30" y="226" font-size="14" font-weight="700" fill="#495057">90% 命中</text>
+  <text x="30" y="249" font-size="12" fill="#868e96">唯一一个 gap</text>
+  <rect x="200" y="203" width="106.02" height="35" fill="#e6fcf5" stroke="#0ca678"/>
+  <rect x="306.02" y="203" width="486.14" height="35" fill="#fff5f5" stroke="#fa5252"/>
+  <text x="549" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#c92a2a">135.04 ms 全 GPU idle</text>
+  <text x="803" y="225" font-size="12" font-weight="700" fill="#495057">164.50 ms</text>
+  <text x="200" y="259" font-size="12" fill="#495057">busy 29.45 ms，其中约 19.86 ms 是下一批 L2 load</text>
+  <path d="M200 279 H848" stroke="#868e96" stroke-width="1"/>
+  <text x="200" y="298" text-anchor="middle" font-size="11" fill="#868e96">0</text>
+  <text x="380" y="298" text-anchor="middle" font-size="11" fill="#868e96">50</text>
+  <text x="560" y="298" text-anchor="middle" font-size="11" fill="#868e96">100</text>
+  <text x="740" y="298" text-anchor="middle" font-size="11" fill="#868e96">150 ms</text>
+  <rect x="30" y="322" width="840" height="62" rx="9" fill="#f8f9fa" stroke="#e9ecef"/>
+  <text x="48" y="345" font-size="13" font-weight="700" fill="#495057">gap 增加约 137.40 ms = 全 GPU idle 增加约 117.35 ms + GPU busy 增加约 20.05 ms</text>
+  <text x="48" y="369" font-size="12" fill="#495057">这是小样本时间线分解，不是各项可回收延迟；CPU 调度路径的细分仍要结合 phase 与 launch 调用栈。</text>
+</svg>
