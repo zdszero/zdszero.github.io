@@ -168,6 +168,7 @@
     - [万华与新和成](./wanhua_nhu.md)
     - [现金牛生意](./cash_cow_business.md)
 - 随笔
+    - [AI 相比人的强项](./ways_ai_better_than_man.md)
     - [深刻教训](./painful_lesson.md)
     - [非对称投资](./非对称投资.md)
     - [感受市场温度](./market_temperature.md)

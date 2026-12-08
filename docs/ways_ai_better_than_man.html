@@ -1,0 +1,388 @@
+<!doctype html>
+<html >
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta http-equiv="Content-Style-Type" content="text/css" />
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/template.css" />
+
+  <script src="https://code.jquery.com/jquery-2.2.1.min.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.cookie.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.hoverIntent.minified.js"></script>
+  <script type='text/javascript' src="./WikiTheme/menu/js/jquery.dcjqaccordion.2.7.min.js"></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/jquery.sticky-kit.js "></script>
+  <script type="text/javascript" src="./WikiTheme/menu/js/sticky_menu.js"></script>
+
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/blue.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/graphite.css"/>
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/menu/css/skins/grey.css"/>
+
+  <meta name="generator" content="pandoc" />
+      <title>
+    AI 比人强的地方
+  </title>
+    <link rel="stylesheet" href="./WikiTheme/theme/bootstrap.css"  />
+          <!-- wiki three-column layout styles/behavior, kept external so the ~5KB
+       block isn't duplicated into every generated page -->
+  <link rel="stylesheet" type="text/css" href="./WikiTheme/wiki-layout.css" />
+  <script defer src="./WikiTheme/wiki-layout.js"></script>
+</head>
+
+<body>
+    <div class="navbar navbar-static-top">
+    <div class="navbar-inner">
+      <div class="container">
+        <span class="doc-title">AI 比人强的地方</span>
+        <ul class="nav pull-right doc-info">
+          <p class="navbar-text">
+                                                      </p>
+                  </ul>
+      </div>
+    </div>
+  </div>
+    <div class="wiki-layout">
+    <nav class="wiki-sidebar" id="wiki-sidebar" hidden></nav>
+    <main class="wiki-main">
+            <h2 id="ai-强项的精确表述">AI 强项的精确表述</h2>
+            <p>我觉得可以将这种能力概括为
+            <strong>高维复杂系统中的多因素归因与跨上下文信息整合能力</strong>（Multi-factor
+            Attribution and Cross-context Information
+            Integration）。</p>
+            <p>「多因素归因」是其中一部分，但还不足以描述 AI Agent
+            在这类任务上的全部优势。</p>
+            <h3 id="一ai-特别擅长处理哪类复杂性">一、AI
+            特别擅长处理哪类复杂性？</h3>
+            <p>复杂性其实可以分为几种：</p>
+            <table>
+            <colgroup>
+            <col style="width: 52%" />
+            <col style="width: 28%" />
+            <col style="width: 18%" />
+            </colgroup>
+            <thead>
+            <tr>
+            <th>复杂性类型</th>
+            <th>具体含义</th>
+            <th>AI 的优势</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>细节复杂性（Detail Complexity）</td>
+            <td>大量局部细节需要同时考虑</td>
+            <td>很强</td>
+            </tr>
+            <tr>
+            <td>组合复杂性（Combinatorial Complexity）</td>
+            <td>多个变量之间存在大量可能的组合</td>
+            <td>较强，尤其结合工具搜索</td>
+            </tr>
+            <tr>
+            <td>依赖复杂性（Dependency Complexity）</td>
+            <td>跨模块、跨层级的依赖关系</td>
+            <td>很强</td>
+            </tr>
+            <tr>
+            <td>因果复杂性（Causal Complexity）</td>
+            <td>一个现象由多个相互作用的因素导致</td>
+            <td>擅长提出和排查假设</td>
+            </tr>
+            <tr>
+            <td>动态复杂性（Dynamic Complexity）</td>
+            <td>系统状态随时间变化，存在反馈和延迟</td>
+            <td>依赖实际观测和实验</td>
+            </tr>
+            <tr>
+            <td>开放性复杂性（Open-ended Complexity）</td>
+            <td>问题本身尚未被定义，目标也不明确</td>
+            <td>相对不稳定</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>目前 Coding Agent
+            表现尤其出色的领域，是<strong>规则相对明确、信息密度极高、内部依赖关系复杂、结果可以验证的系统</strong>。</p>
+            <h3
+            id="二为什么人脑在这类任务中容易处于劣势">二、为什么人脑在这类任务中容易处于劣势？</h3>
+            <p>例如分析 SGLang 的一个推理性能问题，可能同时涉及：</p>
+            <figure>
+            <img src="./WikiImage/image_2026-12-03-19-49-22.png"
+            alt="Example" />
+            <figcaption aria-hidden="true">Example</figcaption>
+            </figure>
+            <p>对于人类工程师来说，困难往往不是某个局部知识点太难，而是：</p>
+            <ul>
+            <li><strong>工作记忆瓶颈</strong>：无法同时维持大量变量和上下文。</li>
+            <li><strong>上下文切换成本</strong>：在不同文件、模块、抽象层级之间切换会消耗认知资源。</li>
+            <li><strong>认知隧道效应</strong>：容易过早锁定某个熟悉的原因，忽略其他解释。</li>
+            <li><strong>搜索成本</strong>：大量阅读、追踪调用链、核对条件分支本身就非常消耗精力。</li>
+            <li><strong>认知疲劳</strong>：随着分析时间增加，遗漏细节的概率上升。</li>
+            </ul>
+            <p>而 AI Agent
+            可以借助长上下文、代码检索、外部状态记录和反复调用工具，大幅降低这些成本。它也会遗漏信息和产生错误归因，但可以通过实验与反馈不断修正。</p>
+            <p><strong>这里的优势不仅来自智力水平，更来自认知架构的不同。</strong></p>
+            <h3
+            id="三如何进一步泛化这种现象">三、如何进一步泛化这种现象？</h3>
+            <p>我比较喜欢下面几个概念：</p>
+            <table>
+            <thead>
+            <tr>
+            <th>概念</th>
+            <th>强调的能力</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>高维信息整合</td>
+            <td>同时处理大量相关信息</td>
+            </tr>
+            <tr>
+            <td>多因素因果归因</td>
+            <td>从复杂现象中定位潜在原因</td>
+            </tr>
+            <tr>
+            <td>跨层级推理</td>
+            <td>在不同抽象层级之间建立联系</td>
+            </tr>
+            <tr>
+            <td>大规模认知搜索</td>
+            <td>低成本探索大量假设与可能性</td>
+            </tr>
+            <tr>
+            <td>认知带宽（Cognitive Bandwidth）</td>
+            <td>单位时间内能够处理和整合的信息规模</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>其中，<strong>认知带宽</strong>是最适合泛化到其他行业的概念，但它在这里是一种描述性比喻，而非严格量化的指标。</p>
+            <p>类似的优势也会出现在药物研发、法律案件分析、芯片设计、财务审计、工业故障诊断等领域。</p>
+            <h3
+            id="四我认为最准确的一段表述">四、我认为最准确的一段表述</h3>
+            <blockquote>
+            <p>AI Agent
+            的核心优势之一，在于突破了人类工作记忆与认知带宽的限制，使其能够在高信息密度、高依赖复杂性的系统中，进行大规模的上下文整合、跨层级推理与多因素归因。</p>
+            <p>这类任务的难度并不主要来源于单个问题的智力门槛，而是来源于大量局部信息之间的耦合关系，以及穷尽潜在解释所需要的认知成本。AI
+            正在显著降低这种复杂性的处理成本。</p>
+            </blockquote>
+            <p>甚至可以进一步提出一个假说：</p>
+            <p><strong>当一个问题的难度主要来自信息规模和依赖复杂性，而非原始创造力、目标定义或未知规律的发现时，AI
+            相对于人类的优势可能会更加显著。</strong></p>
+            <p>过去资深工程师很大一部分价值，在于多年积累形成的复杂系统心智模型（Mental
+            Model）。而 AI Agent
+            正在降低构建、查询和运用这种心智模型的成本。</p>
+            <p>这可能比单纯的代码生成能力，对软件工程职业分工的影响更加深远。</p>
+            <h2 id="做题家的黑暗时代">做题家的黑暗时代</h2>
+            <p>从长时段的历史来看，确实可以这样理解。<strong>纯粹依靠认知劳动获得较高社会地位，而不需要很强的社会性、资源组织能力和现实行动力，本身可能就是工业文明晚期的一段特殊红利。</strong></p>
+            <h3 id="不同时代的人才定价体系">不同时代的人才定价体系</h3>
+            <table>
+            <thead>
+            <tr>
+            <th>时代</th>
+            <th>更容易获得优势的能力</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>农业社会</td>
+            <td>土地、宗族关系、军事能力、政治权谋</td>
+            </tr>
+            <tr>
+            <td>商业社会兴起</td>
+            <td>冒险精神、商业判断、信用网络、资源调动</td>
+            </tr>
+            <tr>
+            <td>工业革命时期</td>
+            <td>工程技术、资本组织、生产管理</td>
+            </tr>
+            <tr>
+            <td>信息革命时期</td>
+            <td>抽象思维、专业知识、逻辑推理、代码能力</td>
+            </tr>
+            <tr>
+            <td>AI 时代</td>
+            <td>独立判断、目标定义、资源整合、社会连接、行动力</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>当然，这是对历史的简化，各类能力在不同时代始终并存。</p>
+            <p>信息革命最特殊的地方在于，一个性格内向、不善交际、缺乏商业嗅觉、没有多少社会资源的人，只要愿意坐在电脑前钻研技术，就有机会获得远超社会平均水平的收入。</p>
+            <p>这种人才定价机制，在漫长的人类历史中并不常见。</p>
+            <h3 id="ai-正在侵蚀做题家最核心的比较优势">AI
+            正在侵蚀做题家最核心的比较优势</h3>
+            <p>东亚教育体系特别擅长培养：</p>
+            <ul>
+            <li>在既定目标下进行优化；</li>
+            <li>延迟满足与长期忍耐；</li>
+            <li>掌握大量标准化知识；</li>
+            <li>在明确规则下进行竞争；</li>
+            <li>通过积累确定性的优势规避风险。</li>
+            </ul>
+            <p>而这些能力，与目前 AI Agent
+            正在快速进步的方向存在相当大的重叠。</p>
+            <p>相反，传统教育体系相对忽视的
+            <strong>商业直觉、社交能力、审美、冒险精神、自主性以及对不确定性的容忍，可能恰恰是未来更加重要的能力。</strong></p>
+            <p>传统做题家擅长的是：</p>
+            <ul>
+            <li>接受外部定义的目标，而不是自己创造目标。</li>
+            <li>在既定规则内寻找最优解，而不是重新定义规则。</li>
+            <li>通过长期勤奋建立知识壁垒，而不是组织外部资源。</li>
+            <li>追求确定性的回报，而不是利用不确定性获利。</li>
+            <li>通过增加认知劳动投入，弥补其他方面的不足。</li>
+            </ul>
+            <p>而这些恰恰是 AI 最容易产生替代效应的领域之一。</p>
+            <p>尤其具有讽刺意味的是，过去几十年，许多东亚家庭投入两代人的资源，试图将孩子培养成高度专业化的知识劳动者。结果这种培养模式尚未充分兑现其长期红利，技术变革就开始改变人才的定价体系。</p>
+            <h3
+            id="人类可能重新回到一种更传统的竞争格局">人类可能重新回到一种更传统的竞争格局</h3>
+            <p>历史上那些更具生命力的人格特质，可能重新获得相对溢价：</p>
+            <ul>
+            <li>商人的机会意识与风险判断。</li>
+            <li>探险家的好奇心与行动力。</li>
+            <li>艺术家的审美与创造欲。</li>
+            <li>企业家的资源组织与决策能力。</li>
+            <li>社交者建立信任、理解他人和创造共同体验的能力。</li>
+            </ul>
+            <p>这并不意味着聪明不再重要，而是<strong>聪明从一种可以独立兑现的竞争优势，逐渐变成其他能力的放大器。</strong></p>
+            <p>一个有商业嗅觉、社会能力和行动力的人，可以借助 AI
+            弥补大量专业知识上的不足；但一个只有专业知识、缺乏自主目标的人，却未必能借助
+            AI 弥补自己的人格与行动上的局限。</p>
+            <p>所以，AI
+            时代真正处于结构性劣势的并不是内向者，而是<strong>高度依赖外部规则、单一评价体系与确定性回报的专业化人格</strong>。</p>
+            <p>从这个角度来看，未来可能反而更奖励文艺复兴式的人格：既懂技术，也懂商业；既有理性，也有审美；既能够独处思考，也能够进入现实世界建立关系、承担风险、创造机会。</p>
+            <p><strong>过去的教育鼓励人把自己训练成一台优秀的计算机，而未来最不划算的事情，可能就是努力让自己更像一台计算机。</strong></p>
+            <h2 id="很多人仍然没有看清形势">很多人仍然没有看清形势</h2>
+            <p><strong>很多人仍然把过去几十年的特殊历史红利，误认为一种普遍而永恒的人生规律。</strong></p>
+            <p>在东亚社会，这套人生叙事已经形成了相当强的路径依赖：努力学习、考取名校、掌握专业技能、进入大型企业、积累财富、买房结婚。只要足够勤奋和自律，就能够获得可预测的人生回报。</p>
+            <p>这套逻辑在过去确实有其合理性，但它依赖于几个历史条件：经济持续扩张、专业人才相对稀缺、大型组织不断创造高薪岗位，以及认知劳动难以被自动化。</p>
+            <p>而现在，这些条件正在发生变化。</p>
+            <h3
+            id="人们容易把结构性红利归因于个人品质">人们容易把结构性红利归因于个人品质</h3>
+            <p>一个人在2010年进入互联网行业，十年后实现资产和收入的巨大增长，往往会将成功归因于自己的勤奋、学历、自律和专业能力。</p>
+            <p>这些因素当然重要，但他可能低估了时代本身提供的杠杆。</p>
+            <p>就像房地产上升周期中，很多人将资产增值理解为自己的投资智慧，而不是信用扩张与城市化的结果。</p>
+            <p><strong>一旦把时代红利内化为道德优越感，人就很难承认原有的竞争策略可能正在失效。</strong></p>
+            <h3
+            id="教育体系具有巨大的时间滞后性">教育体系具有巨大的时间滞后性</h3>
+            <p>人才培养是一个极长周期的投资过程。</p>
+            <ul>
+            <li>家庭根据过去二十年的成功经验制定教育策略。</li>
+            <li>学校根据现有社会分工设计课程和评价体系。</li>
+            <li>学生花费十几年适应这套评价体系。</li>
+            <li>毕业时却面对一个已经发生技术变革的劳动力市场。</li>
+            </ul>
+            <p>这在经济学意义上类似于一种长周期的供需错配。</p>
+            <p>当一个行业的超额利润已经被全社会认识到，并且开始大规模培养相应人才时，其人才供给真正释放出来的时候，行业红利可能已经进入尾声。</p>
+            <p>AI 则进一步加剧了这种错配。</p>
+            <h3
+            id="更难改变的是人格而不是技能">更难改变的是人格，而不是技能</h3>
+            <p>一个人学习使用 AI Agent，可能只需要几个月。</p>
+            <p>但是，一个从小接受标准答案训练、习惯外部评价、厌恶不确定性、缺乏自主目标的人，要改变自己的行为模式，可能需要很多年。</p>
+            <p>因为对他而言，做题不仅是一种技能，更是一种心理上的安全感来源。</p>
+            <p>他习惯于一个可计算的世界：</p>
+            <ul>
+            <li>努力可以换取分数。</li>
+            <li>分数可以换取学历。</li>
+            <li>学历可以换取工作。</li>
+            <li>工龄可以换取收入。</li>
+            <li>收入可以换取社会认可。</li>
+            </ul>
+            <p>而真实世界越来越多的机会，恰恰具有非线性、不确定性和不可预测性。</p>
+            <p>面对这种变化，有些人的本能反应并不是重新审视自己的策略，而是更加努力地考证、刷题、学习技术、追求更高学历，试图用过去成功的方法解决新的问题。</p>
+            <h3 id="ai-时代可能正在发生一种认知劳动的通缩">AI
+            时代可能正在发生一种认知劳动的通缩</h3>
+            <p>我认为这个概念很适合描述当下的变化：<strong>认知劳动通缩（Cognitive
+            Labor Deflation）</strong>。</p>
+            <p>这是一个描述性的经济比喻，并非已经确立的经济学规律。</p>
+            <p>过去需要大量时间、教育投入和专业训练才能生产的认知成果，现在可以用越来越低的成本获得。</p>
+            <p>但并非所有资产都会同步贬值。</p>
+            <table>
+            <thead>
+            <tr>
+            <th>可能面临通缩的能力</th>
+            <th>可能保持相对稀缺的能力与资源</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>标准化知识</td>
+            <td>独立判断</td>
+            </tr>
+            <tr>
+            <td>信息整理</td>
+            <td>发现真实需求</td>
+            </tr>
+            <tr>
+            <td>常规代码生产</td>
+            <td>产品定义与商业化</td>
+            </tr>
+            <tr>
+            <td>复杂细节分析</td>
+            <td>决策与责任承担</td>
+            </tr>
+            <tr>
+            <td>标准化内容创作</td>
+            <td>独特审美与真实体验</td>
+            </tr>
+            <tr>
+            <td>可复制的专业服务</td>
+            <td>信任网络与客户资源</td>
+            </tr>
+            </tbody>
+            </table>
+            <p>未来仍然需要高水平的工程师、医生、科学家，但专业知识越来越可能只是竞争的必要条件，而非充分条件。</p>
+            <h3
+            id="真正需要避免的是用勤奋代替战略思考">真正需要避免的是用勤奋代替战略思考</h3>
+            <p>这也是我觉得传统做题家文化最值得反思的地方。</p>
+            <p>勤奋本身没有问题，问题在于人们往往将勤奋赋予过高的道德价值，却很少认真审视努力的方向、预期回报和机会成本。</p>
+            <p>一个人完全可以非常勤奋、非常自律、非常聪明，同时正在执行一套逐渐过时的生存策略。</p>
+            <p>而且由于他已经为这套策略投入了大量沉没成本，反而比其他人更难接受变化。</p>
+            <p>所以，真正看清大局并不意味着放弃专业技术、否定学历或者盲目创业，而是尽早建立多元化的能力结构，保留可选择权，不让自己的整个命运依附于某一种人才定价体系。</p>
+            <p><strong>最危险的不是时代红利消失，而是在红利消失之后，仍然把追逐红利的行为当作一种美德。</strong></p>
+          </main>
+        <aside class="wiki-toc">
+      <ul>
+      <li><a href="#ai-强项的精确表述" id="toc-ai-强项的精确表述">AI
+      强项的精确表述</a>
+      <ul>
+      <li><a href="#一ai-特别擅长处理哪类复杂性"
+      id="toc-一ai-特别擅长处理哪类复杂性">一、AI
+      特别擅长处理哪类复杂性？</a></li>
+      <li><a href="#二为什么人脑在这类任务中容易处于劣势"
+      id="toc-二为什么人脑在这类任务中容易处于劣势">二、为什么人脑在这类任务中容易处于劣势？</a></li>
+      <li><a href="#三如何进一步泛化这种现象"
+      id="toc-三如何进一步泛化这种现象">三、如何进一步泛化这种现象？</a></li>
+      <li><a href="#四我认为最准确的一段表述"
+      id="toc-四我认为最准确的一段表述">四、我认为最准确的一段表述</a></li>
+      </ul></li>
+      <li><a href="#做题家的黑暗时代"
+      id="toc-做题家的黑暗时代">做题家的黑暗时代</a>
+      <ul>
+      <li><a href="#不同时代的人才定价体系"
+      id="toc-不同时代的人才定价体系">不同时代的人才定价体系</a></li>
+      <li><a href="#ai-正在侵蚀做题家最核心的比较优势"
+      id="toc-ai-正在侵蚀做题家最核心的比较优势">AI
+      正在侵蚀做题家最核心的比较优势</a></li>
+      <li><a href="#人类可能重新回到一种更传统的竞争格局"
+      id="toc-人类可能重新回到一种更传统的竞争格局">人类可能重新回到一种更传统的竞争格局</a></li>
+      </ul></li>
+      <li><a href="#很多人仍然没有看清形势"
+      id="toc-很多人仍然没有看清形势">很多人仍然没有看清形势</a>
+      <ul>
+      <li><a href="#人们容易把结构性红利归因于个人品质"
+      id="toc-人们容易把结构性红利归因于个人品质">人们容易把结构性红利归因于个人品质</a></li>
+      <li><a href="#教育体系具有巨大的时间滞后性"
+      id="toc-教育体系具有巨大的时间滞后性">教育体系具有巨大的时间滞后性</a></li>
+      <li><a href="#更难改变的是人格而不是技能"
+      id="toc-更难改变的是人格而不是技能">更难改变的是人格，而不是技能</a></li>
+      <li><a href="#ai-时代可能正在发生一种认知劳动的通缩"
+      id="toc-ai-时代可能正在发生一种认知劳动的通缩">AI
+      时代可能正在发生一种认知劳动的通缩</a></li>
+      <li><a href="#真正需要避免的是用勤奋代替战略思考"
+      id="toc-真正需要避免的是用勤奋代替战略思考">真正需要避免的是用勤奋代替战略思考</a></li>
+      </ul></li>
+      </ul>
+    </aside>
+      </div>
+</body>
+
+</html>
